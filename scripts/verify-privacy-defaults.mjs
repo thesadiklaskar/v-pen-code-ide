@@ -142,7 +142,7 @@ requireCheck(firstPartyLicense.includes('Third-party components are not relicens
 const firewallEnable = await fs.readFile(path.join(root, 'scripts', 'enable-vpen-firewall.ps1'), 'utf8');
 const firewallDisable = await fs.readFile(path.join(root, 'scripts', 'disable-vpen-firewall.ps1'), 'utf8');
 requireCheck(firewallEnable.includes('V-Pen Application Firewall') && firewallEnable.includes('New-NetFirewallRule'), 'The per-application Windows firewall setup is missing.');
-requireCheck(firewallEnable.includes('127.0.0.0') && firewallEnable.includes('::2-'), 'The application firewall must exclude IPv4/IPv6 loopback destinations.');
+requireCheck(firewallEnable.includes('0.0.0.0-126.255.255.255') && firewallEnable.includes('128.0.0.0-255.255.255.255') && firewallEnable.includes('::2-ffff:'), 'The application firewall must exclude IPv4 127.0.0.0/8 and IPv6 ::1 loopback destinations.');
 requireCheck(firewallEnable.includes('AdditionalExecutablePath'), 'The application firewall must document coverage for dedicated external runtimes.');
 requireCheck(firewallDisable.includes('VPen.AppEgress.') && firewallDisable.includes('Remove-NetFirewallRule'), 'The per-application firewall must have a reversible cleanup script.');
 
