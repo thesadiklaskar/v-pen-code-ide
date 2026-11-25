@@ -375,6 +375,13 @@ await patchVisibleCopy('src/vs/workbench/contrib/void/browser/voidUpdateActions.
   ['Void: Check for Updates', `${displayName}: Check for Updates`]
 ]);
 
+const transferServicePath = path.join(source, 'src/vs/workbench/contrib/void/browser/extensionTransferService.ts');
+let transferService = await fs.readFile(transferServicePath, 'utf8');
+transferService = transferService.replaceAll('/Void', `/${displayName}`);
+transferService = transferService.replaceAll(String.raw`\\Void`, String.raw`\\${displayName}`);
+transferService = transferService.replaceAll('.void-editor', `.${applicationName}`);
+await fs.writeFile(transferServicePath, transferService);
+
 await patchVisibleCopy('src/vs/workbench/contrib/void/browser/voidSettingsPane.ts', [
   ["Void\\'s Settings", `${displayName}\\'s Settings`],
   ["Void\\'s Settings Pane", `${displayName}\\'s Settings Pane`],
