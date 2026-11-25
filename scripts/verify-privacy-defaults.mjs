@@ -101,6 +101,9 @@ requireCheck(!encryptionMain.includes('setUsePlainTextEncryption(true)'), 'Linux
 requireCheck(!encryptionMain.includes('PasswordStoreCLIOption'), 'Basic password-store fallback must not be imported.');
 requireCheck(!encryptionMain.includes('app.commandLine.getSwitchValue'), 'Linux must not force the basic password-store command-line setting.');
 requireCheck(!encryptionMain.includes('safeStorage.setUsePlainTextEncryption('), 'The application must not enable the plain-text safe-storage backend.');
+requireCheck(!encryptionMain.includes('PasswordStoreCLIOption') && !encryptionMain.includes('app.commandLine'), 'The Linux basic password-store fallback must be removed entirely.');
+requireCheck(!encryptionMain.includes('setUsePlainTextEncryption(usePlainText: boolean)'), 'The custom Electron plain-text backend must not be exposed.');
+
 
 requireCheck(encryptionMain.includes('Plain-text credential storage is disabled'), 'Plain-text credential storage must be explicitly blocked.');
 
