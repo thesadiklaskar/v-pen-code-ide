@@ -294,6 +294,22 @@ await patchVisibleCopy('src/vs/workbench/contrib/void/common/metricsService.ts',
   ['Void Debug info:', `${displayName} Debug info:`]
 ]);
 
+await patchVisibleCopy('src/vs/workbench/contrib/void/common/voidSettingsTypes.ts', [
+  ['authenticate before using Vertex with Void.', `authenticate before using Vertex with ${displayName}.`]
+]);
+
+await patchVisibleCopy('src/vs/workbench/contrib/void/common/sendLLMMessageService.ts', [
+  [\"Please add a provider in Void's Settings.\", `Please add a provider in ${displayName}'s Settings.`]
+]);
+
+await patchVisibleCopy('src/vs/workbench/contrib/void/browser/terminalToolService.ts', [
+  ['Void Agent', `${displayName} Agent`]
+]);
+
+await patchVisibleCopy('src/vs/workbench/contrib/void/browser/toolsService.ts', [
+  ['automatically killed by Void after', `automatically killed by ${displayName} after`]
+]);
+
 await patchVisibleCopy('src/vs/workbench/contrib/void/browser/sidebarPane.ts', [
   ['Open Void Sidebar', `Open ${displayName} Sidebar`]
 ]);
