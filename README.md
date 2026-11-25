@@ -14,7 +14,7 @@ cd Voidpen
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-The build script keeps an isolated npm 11.21.2 / node-gyp 12.4.0 toolchain under `.build-tools\npm`, without changing the npm installation managed by NVM. It explicitly selects the Visual Studio 2022 v143 toolset for native modules, matching the pinned upstream source. Native addon lifecycle scripts run sequentially during `npm ci` to avoid Windows MSBuild file-lock races when multiple addons share `node-addon-api` build outputs.
+The build script keeps an isolated npm 11.21.2 / node-gyp 12.4.0 toolchain under `.build-tools\npm`, without changing the npm installation managed by NVM. It explicitly selects the Visual Studio 2022 v143 toolset for native modules, matching the pinned upstream source. Native addon lifecycle scripts run sequentially during `npm ci` to avoid Windows MSBuild file-lock races when multiple addons share `node-addon-api` build outputs. Before Inno Setup runs, the build also invokes the upstream `vscode-win32-x64-inno-updater` task, which copies `inno_updater.exe` and `vcruntime140.dll` into the packaged `tools` directory.
 
 The script detects Visual Studio 2022 Community even when it was installed without workloads. If components are missing, it launches Visual Studio Installer with elevation and adds **Desktop development with C++**, **Node.js development**, the v143 x64/x86 compiler, and the required Spectre-mitigated MSVC, ATL, and MFC libraries. Visual Studio 2026 can remain installed; it is not selected for this build.
 
