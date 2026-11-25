@@ -162,6 +162,7 @@ const materialRuntimeSource = await Promise.all([
 requireCheck(!/\bfetch\s*\(|\baxios\b|https?:\/\//i.test(materialRuntimeSource), 'The bundled Material Icon Theme activation/configuration code must not introduce an external network request path.');
 
 requireCheck(/export function getTelemetryLevel\([^]*?return TelemetryLevel\.NONE;/.test(telemetryUtils), 'Telemetry gate must always return NONE.');
+requireCheck(/export function supportsTelemetry\([^]*?return false;/.test(telemetryUtils), 'Telemetry collector creation must be disabled in both built and development modes.');
 requireCheck(!metricsService.includes('posthog-node') && !metricsService.includes('client.capture('), 'Product analytics service must be a no-op.');
 requireCheck(!updateService.includes('fetch(') && !updateService.includes('checkForUpdates('), 'Product-owned update checker must not make network requests.');
 requireCheck(!contribution.includes("import './metricsPollService.js'"), 'Product metrics poller must not be registered.');
