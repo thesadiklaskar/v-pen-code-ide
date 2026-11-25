@@ -203,21 +203,22 @@ export class VoidMainUpdateService extends Disposable implements IVoidUpdateServ
 
 const contributionPath = path.join(source, 'src/vs/workbench/contrib/void/browser/void.contribution.ts');
 let contribution = await fs.readFile(contributionPath, 'utf8');
-contribution = contribution.split(String.fromCharCode(10)).filter(line => !line.includes("import './metricsPollService.js'") && !line.includes("import './voidUpdateActions.js'")).join(String.fromCharCode(10));
-contribution = contribution.replace(/^import '\.\/voidUpdateActions\.js';?\\r?\\n/gm, '');
+contribution = contribution.split(String.fromCharCode(10))
+  .filter(line => !line.includes("import './metricsPollService.js'") && !line.includes("import './voidUpdateActions.js'"))
+  .join(String.fromCharCode(10));
 await fs.writeFile(contributionPath, contribution);
 
 const telemetryPath = path.join(source, 'src/vs/platform/telemetry/common/telemetryUtils.ts');
 let telemetry = await fs.readFile(telemetryPath, 'utf8');
 const telemetryStart = telemetry.indexOf('export function getTelemetryLevel(');
+const telemetryEnd = telemetry.indexOf(String.fromCharCode(10) + '}', telemetryStart) + 2;
+if (telemetryStart < 0 || telemetryEnd < 2) {
+  throw new Error('Could not locate the telemetry gate in the upstream source.');
+}
 telemetry = telemetry.slice(0, telemetryStart) + `export function getTelemetryLevel(_configurationService: IConfigurationService): TelemetryLevel {
   // Product builds are locked to zero telemetry, including crash and error reporting.
   return TelemetryLevel.NONE;
 }` + telemetry.slice(telemetryEnd);
-  // Product builds are locked to zero telemetry, including crash and error reporting.
-  return TelemetryLevel.NONE;
-}`
-);
 await fs.writeFile(telemetryPath, telemetry);
 
 // Keep offline-safe defaults while preserving explicit, user-initiated extension installs.
