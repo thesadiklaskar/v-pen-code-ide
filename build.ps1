@@ -236,9 +236,10 @@ if (-not (Test-Path (Join-Path $sourceRoot "package.json"))) {
 }
 
 Write-Host "Validating V-Pen firewall PowerShell scripts..."
+$scriptsDirectory = Join-Path $repoRoot "scripts"
 $firewallScripts = @(
-    (Join-Path $repoRoot "scripts\\enable-vpen-firewall.ps1"),
-    (Join-Path $repoRoot "scripts\\disable-vpen-firewall.ps1")
+    (Join-Path $scriptsDirectory "enable-vpen-firewall.ps1"),
+    (Join-Path $scriptsDirectory "disable-vpen-firewall.ps1")
 )
 foreach ($firewallScript in $firewallScripts) {
     $parseTokens = $null
