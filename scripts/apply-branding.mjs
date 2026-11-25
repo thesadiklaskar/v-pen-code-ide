@@ -10,6 +10,7 @@ const displayName = String(config.displayName ?? '').trim();
 const slug = String(config.slug ?? '').trim().toLowerCase();
 const publisher = String(config.publisher ?? displayName).trim();
 const website = String(config.website ?? '').trim().replace(/\/$/, '');
+const downloadsUrl = String(config.downloadsUrl ?? 'https://github.com/WorkRCS/Voidpen/actions').trim();
 const version = String(config.version ?? '');
 
 if (!displayName || !publisher || !website) {
@@ -152,7 +153,7 @@ await patchVisibleCopy('src/vs/workbench/contrib/void/browser/sidebarActions.ts'
 
 await patchVisibleCopy('src/vs/workbench/contrib/void/browser/voidUpdateActions.ts', [
   ['This is a very old version of Void, please download the latest version! [Void Editor](https://voideditor.com/download-beta)!', `This is an old version of ${displayName}. Download the latest release [here](${website}/releases/latest).`],
-  ['https://voideditor.com/download-beta', `${website}/releases/latest`],
+  ['https://voideditor.com/download-beta', downloadsUrl],
   ['Void Site', `${displayName} Site`],
   ['https://voideditor.com/', website],
   ['Void Error: There was an error checking for updates. If this persists, please get in touch or reinstall Void [here](https://voideditor.com/download-beta)!', `${displayName} Error: There was an error checking for updates. If this persists, please get in touch or reinstall ${displayName} [here](${website}/releases/latest)!`],
