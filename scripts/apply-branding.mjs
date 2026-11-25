@@ -17,6 +17,20 @@ const release = String(config.release ?? '0001');
 if (!displayName || !publisher || !website) {
   throw new Error('Set displayName, publisher, and website in brand.config.json.');
 }
+if (!/^[\\p{L}\\p{N}][\\p{L}\\p{N} .&+()_-]*$/u.test(displayName)) {
+  throw new Error('displayName may contain letters, numbers, spaces, periods, &, +, parentheses, hyphens, and underscores.');
+}
+for (const [label, value] of [['website', website], ['downloadsUrl', downloadsUrl]]) {
+  let parsed;
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new Error(`brand.config.json: ${label} must be a valid HTTP(S) URL.`);
+  }
+  if (!['http:', 'https:'].includes(parsed.protocol)) {
+    throw new Error(`brand.config.json: ${label} must be a valid HTTP(S) URL.`);
+  }
+}
 if (!/^[a-z0-9-]+$/.test(slug)) {
   throw new Error('brand.config.json: slug must contain only lowercase letters, digits, and hyphens.');
 }
