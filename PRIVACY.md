@@ -21,9 +21,9 @@ Provider configuration, model selections, feature settings, and related AI prefe
 
 On Windows, this uses DPAPI-backed secure storage. On macOS, it uses Keychain. On Linux, the build requires a supported GNOME Keyring/libsecret or KWallet backend and rejects basic/plain-text credential storage.
 
-Local project files, editor state, terminal history, extension data, MCP configuration, logs, and caches may also be written to local storage during normal editor operation. These files remain subject to the permissions and encryption policy of the host operating system and user account.
+Local project files, editor state, terminal history, extension data, MCP configuration, logs, and caches may also be written to local storage during normal editor operation. These files remain subject to the permissions and encryption policy of the host operating system and logged-in user context.
 
-Encryption at rest does not protect data from malware, a compromised user account, privileged administrators, or a process already running with the user's permissions. Use operating-system account protection and endpoint controls.
+Encryption at rest does not protect data from malware, a compromised operating-system user context, privileged administrators, or a process already running with the user's permissions. Use operating-system account protection and endpoint controls.
 
 ## When information leaves the device
 
