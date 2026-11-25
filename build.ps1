@@ -236,8 +236,17 @@ if (-not (Test-Path (Join-Path $sourceRoot "package.json"))) {
 Write-Host "Generating Windows icon and installer artwork..."
 Invoke-Checked -FilePath "powershell.exe" -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", (Join-Path $repoRoot "scripts\prepare-brand-assets.ps1"))
 
-Write-Host "Applying Voidpen identity and privacy defaults..."
-Invoke-Checked -FilePath $nodeExe -ArgumentList @((Join-Path $repoRoot "scripts\apply-branding.mjs"))
+Write-Host "Validating branding patch script syntax..."
+$brandingScript = Join-Path (Join-Path $repoRoot "scripts") "apply-branding.mjs"
+Invoke-Checked -FilePath $nodeExe -ArgumentList @("--check", $brandingScript)
+
+Write-Host "Applying Voidpen identity and local-only privacy defaults..."
+Invoke-Checked -FilePath $nodeExe -ArgumentList @($brandingScript)
+
+Write-Host "Verifying privacy and brand invariants..."
+$privacyVerifier = Join-Path (Join-Path $repoRoot "scripts") "verify-privacy-defaults.mjs"
+Invoke-Checked -FilePath $nodeExe -ArgumentList @("--check", $privacyVerifier)
+Invoke-Checked -FilePath $nodeExe -ArgumentList @($privacyVerifier)
 
 Write-Host "Installing locked dependencies..."
 # Several native addons compile the shared @vscode/node-addon-api project. Serialize lifecycle scripts to avoid concurrent MSBuild .tlog file locks on Windows.
