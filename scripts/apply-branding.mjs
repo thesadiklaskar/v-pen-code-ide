@@ -144,6 +144,21 @@ await patchVisibleCopy('src/vs/workbench/contrib/void/browser/sidebarPane.ts', [
   ['Open Void Sidebar', `Open ${displayName} Sidebar`]
 ]);
 
+await patchVisibleCopy('src/vs/workbench/contrib/void/browser/sidebarActions.ts', [
+  ['Void: Open Sidebar', `${displayName}: Open Sidebar`],
+  ['Void: Add Selection to Chat', `${displayName}: Add Selection to Chat`],
+  [\"Void's Settings\", `${displayName}'s Settings`]
+]);
+
+await patchVisibleCopy('src/vs/workbench/contrib/void/browser/voidUpdateActions.ts', [
+  ['This is a very old version of Void, please download the latest version! [Void Editor](https://voideditor.com/download-beta)!', `This is an old version of ${displayName}. Download the latest release [here](${website}/releases/latest).`],
+  ['https://voideditor.com/download-beta', `${website}/releases/latest`],
+  ['Void Site', `${displayName} Site`],
+  ['https://voideditor.com/', website],
+  ['Void Error: There was an error checking for updates. If this persists, please get in touch or reinstall Void [here](https://voideditor.com/download-beta)!', `${displayName} Error: There was an error checking for updates. If this persists, please get in touch or reinstall ${displayName} [here](${website}/releases/latest)!`],
+  ['Void: Check for Updates', `${displayName}: Check for Updates`]
+]);
+
 await patchVisibleCopy('src/vs/workbench/contrib/void/browser/voidSettingsPane.ts', [
   [\"Void\\'s Settings\", `${displayName}\\'s Settings`],
   [\"Void\\'s Settings Pane\", `${displayName}\\'s Settings Pane`],
