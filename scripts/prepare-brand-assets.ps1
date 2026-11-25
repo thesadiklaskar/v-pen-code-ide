@@ -18,7 +18,7 @@ if (-not (Test-Path -LiteralPath $sourceImage -PathType Leaf)) {
 Add-Type -AssemblyName System.Drawing
 
 $canvasSize = 512
-$iconSizes = @(16, 24, 32, 48, 64, 128, 256)
+$iconSizes = @(16, 24, 32, 48, 64, 128)
 $iconFrames = New-Object 'System.Collections.Generic.List[byte[]]'
 $sourceBitmap = $null
 $canvas = $null
