@@ -1,8 +1,7 @@
-# Brand assets
+# Application artwork
 
-Place the final artwork here before building:
+- `brand.png` is the 512x512 application mark committed with the source.
+- `brand.ico` is generated locally from that PNG by `scripts/prepare-brand-assets.ps1` before packaging.
+- The Windows installer bitmap is also generated locally from the same PNG.
 
-- `brand.ico`: Windows app / setup icon (multi-size ICO recommended).
-- `brand.png`: square, transparent PNG (512x512 or larger).
-
-These files are intentionally not fabricated. The installer workflow refuses to build while either supplied brand asset is missing, so it cannot accidentally ship with the upstream Void icon.
+No upstream application artwork is used by the branded build.
