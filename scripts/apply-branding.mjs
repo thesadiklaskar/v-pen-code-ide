@@ -211,8 +211,7 @@ if (!sendModule.includes('const localOnlyProviders = new Set(')) {
   if (!sendModule.includes(sendModuleMarker)) throw new Error('Could not locate the AI dispatch point for local-only enforcement.');
   sendModule = sendModule.replace(sendModuleMarker, sendModuleMarker + String.fromCharCode(10) + localOnlyGuard);
 }
-sendModule = sendModule.replace("\t mcpTools,", "");
-sendModule = sendModule.replace("\t\tmcpTools,", "");
+sendModule = sendModule.replace("\tmcpTools,\n}: SendLLMMessageParams", "}: SendLLMMessageParams");
 sendModule = sendModule.replace("separateSystemMessage, chatMode, mcpTools })", "separateSystemMessage, chatMode, mcpTools: undefined })");
 await fs.writeFile(sendModulePath, sendModule);
 
@@ -483,7 +482,8 @@ const onboardingPrivacyPath = path.join(source, 'src/vs/workbench/contrib/void/b
 let onboardingPrivacy = await fs.readFile(onboardingPrivacyPath, 'utf8');
 onboardingPrivacy = onboardingPrivacy.replace("const tabNames = ['Free', 'Paid', 'Local'] as const;", "const tabNames = ['Local'] as const;");
 onboardingPrivacy = onboardingPrivacy.replace("type TabName = typeof tabNames[number] | 'Cloud/Other';", "type TabName = 'Local';");
-onboardingPrivacy = onboardingPrivacy.replace("const cloudProviders: ProviderName[] = ['googleVertex', 'liteLLM', 'microsoftAzure', 'awsBedrock', 'openAICompatible'];", "const cloudProviders: ProviderName[] = [];");
+onboardingPrivacy = onboardingPrivacy.replace("const cloudProviders: ProviderName[] = ['googleVertex', 'liteLLM', 'microsoftAzure', 'awsBedrock', 'openAICompatible'];", "");
+onboardingPrivacy = onboardingPrivacy.replace(/useState<ProviderName>\('(anthropic|gemini)'\)/g, "useState<ProviderName>('ollama')");
 const providerMapStart = onboardingPrivacy.indexOf('const providerNamesOfTab:');
 const featureMapStart = onboardingPrivacy.indexOf('const featureNameMap:', providerMapStart);
 if (providerMapStart >= 0 && featureMapStart > providerMapStart) {
@@ -509,6 +509,15 @@ await fs.writeFile(onboardingPrivacyPath, onboardingPrivacy);
 const settingsPrivacyPath = path.join(source, 'src/vs/workbench/contrib/void/browser/react/src/void-settings-tsx/Settings.tsx');
 let settingsPrivacy = await fs.readFile(settingsPrivacyPath, 'utf8');
 settingsPrivacy = settingsPrivacy.replace(", nonlocalProviderNames,", ",");
+settingsPrivacy = settingsPrivacy.replace("\t\t{ tab: 'mcp', label: 'MCP' },\n", "");
+const mcpSettingsStart = settingsPrivacy.indexOf("\t\t\t\t\t\t\t{/* MCP section */}");
+const mcpSettingsEnd = settingsPrivacy.indexOf("\n\t\t\t\t\t\t\t</div>", mcpSettingsStart) + "\n\t\t\t\t\t\t\t</div>".length;
+if (mcpSettingsStart >= 0 && mcpSettingsEnd > mcpSettingsStart) {
+  settingsPrivacy = settingsPrivacy.slice(0, mcpSettingsStart) +
+    "\t\t\t\t\t\t\t{/* MCP is disabled in the local-only distribution. */}\n" +
+    "\t\t\t\t\t\t\t<div className={shouldShowTab('mcp') ? '' : 'hidden'}><h2 className='text-3xl mb-2'>MCP tools disabled</h2><p className='text-void-fg-3'>External MCP servers are disabled so they cannot execute programs or send project data over the network.</p></div>" +
+    settingsPrivacy.slice(mcpSettingsEnd);
+}
 const mainProviderStart = settingsPrivacy.indexOf("\t\t\t\t\t\t\t{/* Main Providers section */}");
 const featureOptionsStart = settingsPrivacy.indexOf("\t\t\t\t\t\t\t{/* Feature Options section */}", mainProviderStart);
 if (mainProviderStart >= 0 && featureOptionsStart > mainProviderStart) {
@@ -520,6 +529,28 @@ if (mainProviderStart >= 0 && featureOptionsStart > mainProviderStart) {
 await fs.writeFile(settingsPrivacyPath, settingsPrivacy);
 
 // Disable feedback/survey UI by default as well as telemetry collection.
+// MCP servers can execute arbitrary local programs or make remote connections.
+// Do not load, start, toggle, or invoke any MCP server in the strict local-only build.
+const mcpChannelPath = path.join(source, 'src/vs/workbench/contrib/void/electron-main/mcpChannel.ts');
+let mcpChannel = await fs.readFile(mcpChannelPath, 'utf8');
+if (!mcpChannel.includes('MCP servers and tools are disabled in this local-only Voidpen build.')) {
+  const callStart = mcpChannel.indexOf('async call(_: unknown, command: string, params: any): Promise<any> {');
+  const callEnd = mcpChannel.indexOf('\n\t// server functions', callStart);
+  if (callStart < 0 || callEnd < 0) throw new Error('Could not locate the MCP command dispatcher.');
+  const disabledMCPCall = `async call(_: unknown, command: string, _params: any): Promise<any> {
+\t\tif (command === 'closeAllMCPServers') {
+\t\t\tawait this._closeAllMCPServers();
+\t\t\treturn;
+\t\t}
+\t\tif (command === 'refreshMCPServers' || command === 'toggleMCPServer') {
+\t\t\treturn;
+\t\t}
+\t\tthrow new Error('MCP servers and tools are disabled in this local-only Voidpen build.');
+\t}`;
+  mcpChannel = mcpChannel.slice(0, callStart) + disabledMCPCall + mcpChannel.slice(callEnd);
+}
+await fs.writeFile(mcpChannelPath, mcpChannel);
+
 const telemetrySettingsPath = path.join(source, 'src/vs/platform/telemetry/common/telemetryService.ts');
 let telemetrySettings = await fs.readFile(telemetrySettingsPath, 'utf8');
 const feedbackStart = telemetrySettings.indexOf("'telemetry.feedback.enabled':");
