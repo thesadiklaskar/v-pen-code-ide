@@ -197,8 +197,7 @@ $vsInstallPath
 The following matching v14.50 Spectre components are still missing:
 $missingNames
 
-Install them with this command from an elevated PowerShell:
-& "`$env:ProgramFiles(x86)Microsoft Visual StudioInstallersetup.exe" modify --installPath "`"$vsInstallPath`"" $missingIds
+Open Visual Studio Installer -> Modify -> Individual components and install each component listed above.
 
 The native modules in this source tree use Spectre-enabled MSBuild projects. The previous environment-variable workaround does not override the project-level SpectreMitigation property, so the matching MSVC, ATL, and MFC libraries must be installed.
 "@
