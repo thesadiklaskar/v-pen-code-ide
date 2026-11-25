@@ -75,7 +75,7 @@ const [
   read('src/vs/platform/encryption/electron-main/encryptionMainService.ts'),
 ]);
 
-requireCheck(installerConfig.includes("'LicenseFile:") || installerConfig.includes("LicenseFile:"), 'The installer must display the license agreement page.');
+requireCheck(installerConfig.includes("'LicenseFile:") && !installerConfig.includes("'; LicenseFile:"), 'The installer must display the V-Pen license agreement page without commenting out the directive.');
 
 requireCheck(/export function getTelemetryLevel\([^]*?return TelemetryLevel\.NONE;/.test(telemetryUtils), 'Telemetry gate must always return NONE.');
 requireCheck(!metricsService.includes('posthog-node') && !metricsService.includes('client.capture('), 'Product analytics service must be a no-op.');
@@ -98,6 +98,10 @@ requireCheck(encryptionMain.includes('private async assertSecureStorageAvailable
 requireCheck((encryptionMain.match(/await this\.assertSecureStorageAvailable\(\)/g) ?? []).length >= 2, 'Credential encryption and decryption must both require secure storage.');
 requireCheck(encryptionMain.includes('KnownStorageProvider.kwallet6') && encryptionMain.includes('KnownStorageProvider.gnomeLibsecret'), 'Linux must allow only supported OS keyring backends.');
 requireCheck(!encryptionMain.includes('setUsePlainTextEncryption(true)'), 'Linux must not force basic/plain-text credential storage.');
+requireCheck(!encryptionMain.includes('PasswordStoreCLIOption'), 'Basic password-store fallback must not be imported.');
+requireCheck(!encryptionMain.includes('app.commandLine.getSwitchValue'), 'Linux must not force the basic password-store command-line setting.');
+requireCheck(!encryptionMain.includes('safeStorage.setUsePlainTextEncryption('), 'The application must not enable the plain-text safe-storage backend.');
+
 requireCheck(encryptionMain.includes('Plain-text credential storage is disabled'), 'Plain-text credential storage must be explicitly blocked.');
 
 
