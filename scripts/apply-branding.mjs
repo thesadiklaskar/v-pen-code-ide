@@ -333,7 +333,6 @@ const serverManifest = JSON.parse(await fs.readFile(serverManifestPath, 'utf8'))
 serverManifest.name = displayName;
 serverManifest.short_name = displayName;
 await fs.writeFile(serverManifestPath, `${JSON.stringify(serverManifest, null, String.fromCharCode(9))}${String.fromCharCode(10)}`);
-await fs.copyFile(pngPath, path.join(source, 'scripts', 'appimage', 'void.png'));
 await fs.copyFile(iconPath, path.join(source, 'resources', 'server', 'favicon.ico'));
 
 await patchVisibleCopy('resources/linux/code.desktop', [
