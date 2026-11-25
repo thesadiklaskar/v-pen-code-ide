@@ -2,7 +2,7 @@
 
 V-Pen 0.0.1 (release 0001) is a desktop software-development environment with an integrated, provider-agnostic AI coding assistant. It combines a full code editor, language tooling, debugging, terminal and source-control workflows with configurable AI chat, code editing, autocomplete, agent tools, and Model Context Protocol (MCP) integrations.
 
-It is designed for individual engineers and teams building applications, infrastructure, research software, enterprise systems, and security-sensitive workloads where the organisation controls model, extension, and network choices.
+It is designed for individual engineers and teams building applications, infrastructure, research software, enterprise systems, security engineering, and AI development where the organisation controls model, extension, and network choices. Potential users include private-sector engineering teams and defence-sector software groups; any regulated or classified deployment requires separate independent security and operational approval.
 
 > **Important — security boundary:** Product telemetry and background update checks are disabled by default. V-Pen is not an operating-system sandbox. Cloud AI providers receive the prompts and code context sent to them. Extensions, MCP servers, terminals, and external tools run with the permissions of the logged-in operating-system user.
 
@@ -49,6 +49,8 @@ The integrated agent can use built-in tools to:
 - Connect to configured MCP servers and call their exposed tools.
 
 Tool approvals are grouped around file edits, terminal actions, and MCP tools. Automatic approvals are off by default. Generated changes are not automatically accepted by default. Review proposed diffs and approve only the actions you intend to run.
+
+MCP servers are configured in the MCP section of Settings. Add only reviewed server definitions, enable a server deliberately, and inspect the tools it exposes before allowing the agent to call them.
 
 MCP is an extensibility boundary, not a sandbox. An MCP server can execute local programs, read files available to the user, and make network requests. Configure only servers that have been reviewed and approved.
 
