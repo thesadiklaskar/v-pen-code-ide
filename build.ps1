@@ -240,7 +240,8 @@ Write-Host "Applying Voidpen identity and privacy defaults..."
 Invoke-Checked -FilePath $nodeExe -ArgumentList @((Join-Path $repoRoot "scripts\apply-branding.mjs"))
 
 Write-Host "Installing locked dependencies..."
-Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "ci", "--no-audit", "--no-fund") -WorkingDirectory $sourceRoot
+# Several native addons compile the shared @vscode/node-addon-api project. Serialize lifecycle scripts to avoid concurrent MSBuild .tlog file locks on Windows.
+Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "ci", "--no-audit", "--no-fund", "--foreground-scripts") -WorkingDirectory $sourceRoot
 
 Write-Host "Building embedded editor UI..."
 Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "run", "buildreact") -WorkingDirectory $sourceRoot
