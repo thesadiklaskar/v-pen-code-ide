@@ -30,7 +30,7 @@ Agent mode can read project content, search files, create or modify files, delet
 - Keep automatic approval disabled unless a specific workflow has been assessed and authorised.
 - Treat terminal commands as code execution. Review commands, arguments, working directories, and output.
 - Treat MCP servers as executable integrations. Review source, package integrity, publisher identity, configuration, permissions, and outbound network behavior.
-- Install only approved extensions. Extensions run with the current user's permissions and may read accessible files, start processes, and make network requests.
+- Install only approved extensions. Extensions run with the permissions of the logged-in operating-system user and may read accessible files, start processes, and make network requests.
 - Keep Workspace Trust enabled. Leave unfamiliar workspaces in Restricted Mode until reviewed.
 
 A cloud AI provider receives the prompt and code/context intentionally sent to it. A local model remains local only when the inference endpoint and supporting services are genuinely local. A remote host, LAN server, MCP server, extension, or proxy can move data outside the workstation.
@@ -39,7 +39,7 @@ A cloud AI provider receives the prompt and code/context intentionally sent to i
 
 On Windows, provider credentials use the platform's DPAPI-backed secure storage. On macOS, they use Keychain. On Linux, V-Pen accepts supported GNOME Keyring/libsecret or KWallet backends. The build rejects the basic/plain-text backend and refuses to save or decrypt provider settings when a secure Linux keyring cannot be verified.
 
-This protects stored credentials at rest using the operating system's credential service. It does not protect secrets from malware, a compromised user account, a privileged administrator, or a process already running as that user. Existing credentials saved by a prior basic-text Linux backend may need to be entered again after upgrading.
+This protects stored credentials at rest using the operating system's credential service. It does not protect secrets from malware, a compromised operating-system user context, a privileged administrator, or a process already running as that user. Existing credentials saved by a prior basic-text Linux backend may need to be entered again after upgrading.
 
 ## Windows application firewall
 
@@ -65,7 +65,7 @@ The application-scoped firewall automation provided here is Windows-specific. Li
 
 For confidential or regulated development environments:
 
-1. Use a dedicated, patched workstation or isolated VM with full-disk encryption, secure boot, endpoint protection, least-privilege accounts, and managed device policy.
+1. Use a dedicated, patched workstation or isolated VM with full-disk encryption, secure boot, endpoint protection, least-privilege user contexts, and managed device policy.
 2. Prefer a local inference server bound to loopback. Disable cloud providers when source code must not leave the workstation.
 3. Maintain an allowlist of reviewed extensions and MCP servers. Verify package hashes and publisher identity before installation.
 4. Apply OS-level outbound-deny or destination-allowlist policy to the application and all child processes. Test DNS, IPv4, IPv6, proxy, local-network, and tunnel paths.
