@@ -1,6 +1,6 @@
 # Voidpen
 
-Voidpen is a lightly branded desktop-editor build based on the archived, open-source [Void](https://github.com/voideditor/void) source tree. The editor UI and workflow stay close to the upstream VS Code-style desktop experience.
+Voidpen is a rebranded desktop-editor build based on the archived, open-source [Void](https://github.com/voideditor/void) source tree. The editor UI and workflow stay close to the upstream VS Code-style desktop experience.
 
 The upstream source is pinned as a Git submodule at `upstream/void`. Clone this repository with submodules:
 
