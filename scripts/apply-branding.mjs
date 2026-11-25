@@ -526,6 +526,8 @@ await fs.writeFile(productPath, `${JSON.stringify(finalProduct, null, String.fro
 
 const encryptionMainPath = path.join(source, 'src/vs/platform/encryption/electron-main/encryptionMainService.ts');
 let encryptionMain = await fs.readFile(encryptionMainPath, 'utf8');
+const encryptionMainEol = encryptionMain.includes('\r\n') ? '\r\n' : '\n';
+encryptionMain = encryptionMain.replace(/\r\n/g, '\n');
 const linuxPlaintextStart = encryptionMain.indexOf('// Void added this as a nice default for linux');
 const constructorEnd = encryptionMain.indexOf('\n\t}\n\n\tasync encrypt', linuxPlaintextStart);
 if (linuxPlaintextStart >= 0 && constructorEnd > linuxPlaintextStart) {
@@ -612,12 +614,12 @@ encryptionMain = encryptionMain.slice(0, setPlainStart) + [
   "\t\tthrow new Error('Plain-text credential storage is disabled in this V-Pen build. Configure the operating-system credential manager instead.');",
   '\t}'
 ].join(String.fromCharCode(10)) + encryptionMain.slice(setPlainEnd);
-await fs.writeFile(encryptionMainPath, encryptionMain);
+await fs.writeFile(encryptionMainPath, encryptionMain.replace(/\n/g, encryptionMainEol));
 
 
 encryptionMain = encryptionMain.replace(/, PasswordStoreCLIOption/, '');
 encryptionMain = encryptionMain.replace(/setUsePlainTextEncryption\(usePlainText: boolean\): void;\s*/, '');
-await fs.writeFile(encryptionMainPath, encryptionMain);
+await fs.writeFile(encryptionMainPath, encryptionMain.replace(/\n/g, encryptionMainEol));
 
 
 const workspaceTrustPath = path.join(source, 'src/vs/workbench/services/workspaces/common/workspaceTrust.ts');
