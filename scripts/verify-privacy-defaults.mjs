@@ -86,7 +86,7 @@ const [
   read('src/vs/platform/encryption/electron-main/encryptionMainService.ts'),
 ]);
 
-requireCheck(installerConfig.includes("'LicenseFile:") && !installerConfig.includes("'; LicenseFile:"), 'The installer must display the V-Pen license agreement page without commenting out the directive.');
+requireCheck(installerConfig.includes("'; LicenseFile:") && installerConfig.includes('RootLicenseFileName'), 'The installer must attach the V-Pen license agreement as a valid per-language LicenseFile parameter.');
 
 requireCheck(/export function getTelemetryLevel\([^]*?return TelemetryLevel\.NONE;/.test(telemetryUtils), 'Telemetry gate must always return NONE.');
 requireCheck(!metricsService.includes('posthog-node') && !metricsService.includes('client.capture('), 'Product analytics service must be a no-op.');
