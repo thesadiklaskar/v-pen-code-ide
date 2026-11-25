@@ -29,6 +29,10 @@ jobs:
           cache: npm
           cache-dependency-path: upstream/void/package-lock.json
 
+      - name: Prepare app icon and installer artwork
+        shell: pwsh
+        run: ./scripts/prepare-brand-assets.ps1
+
       - name: Apply product branding and version
         run: node scripts/apply-branding.mjs
 
@@ -38,10 +42,6 @@ jobs:
         run: |
           $brand = Get-Content brand.config.json -Raw | ConvertFrom-Json
           "name=$($brand.slug)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-
-      - name: Prepare installer artwork
-        shell: pwsh
-        run: ./scripts/prepare-brand-assets.ps1
 
       - name: Install upstream dependencies
         working-directory: upstream/void
