@@ -332,7 +332,15 @@ await patchVisibleCopy('src/vs/workbench/contrib/void/browser/react/src/void-set
   ['comes packaged with Void', `comes packaged with ${displayName}`],
   ['Model not recognized by Void.', `Model not recognized by ${displayName}.`],
   ['Void recognizes ', `${displayName} recognizes `],
-  ['Void automatically detects locally running models and enables them.', `${displayName} automatically detects locally running models and enables them.`]
+  ['Void automatically detects locally running models and enables them.', `${displayName} automatically detects locally running models and enables them.`],
+  [\"Void's Settings\", `${displayName}'s Settings`],
+  ['Void can access any model that you host locally. We automatically detect your local models by default.', `${displayName} can access any model that you host locally. We automatically detect your local models by default.`],
+  ['Void can access models from Anthropic, OpenAI, OpenRouter, and more.', `${displayName} can access models from Anthropic, OpenAI, OpenRouter, and more.`],
+  ['Settings that control the visibility of Void suggestions in the code editor.', `Settings that control the visibility of ${displayName} suggestions in the code editor.`],
+  ['Transfer your editor settings into Void.', `Transfer your editor settings into ${displayName}.`],
+  [\"Transfer Void's settings and chats in and out of Void.\", `Transfer ${displayName}'s settings and chats in and out of ${displayName}.`],
+  ['Very basic anonymous usage tracking helps us keep Void running smoothly. You may opt out below. Regardless of this setting, Void never sees your code, messages, or API keys.', 'Product analytics are disabled in this build. No product usage telemetry or crash reports are sent. Configured remote AI providers and extensions may still make their own network requests.'],
+  ['When disabled, Void will not include anything in the system message except for content you specified above.', `When disabled, ${displayName} will not include anything in the system message except for content you specified above.`]
 ]);
 
 console.log(`Applied ${displayName} branding; product version is ${version}.`);
