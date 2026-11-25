@@ -1,4 +1,4 @@
-name: Windows installer
+name: V-Pen Windows installer
 
 on:
   workflow_dispatch:
@@ -7,16 +7,16 @@ permissions:
   contents: read
 
 concurrency:
-  group: voidpen-windows-installer
+  group: v-pen-windows-installer
   cancel-in-progress: true
 
 jobs:
   build:
-    name: Build branded Windows x64 setup
+    name: Build V-Pen Windows x64 setup
     runs-on: windows-2022
     timeout-minutes: 360
     steps:
-      - name: Checkout Voidpen and pinned source
+      - name: Checkout V-Pen repository and pinned source
         uses: actions/checkout@v4
         with:
           submodules: recursive
@@ -36,10 +36,10 @@ jobs:
       - name: Check branding script syntax
         run: node --check scripts/apply-branding.mjs
 
-      - name: Apply product branding and local-only privacy defaults
+      - name: Apply V-Pen branding and privacy defaults
         run: node scripts/apply-branding.mjs
 
-      - name: Verify privacy and brand invariants
+      - name: Verify V-Pen privacy, AI, marketplace, and brand invariants
         run: node scripts/verify-privacy-defaults.mjs
 
       - name: Read artifact name
