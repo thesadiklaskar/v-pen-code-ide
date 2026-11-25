@@ -149,6 +149,35 @@ if ([Version]$localNodeGypPackage.version -lt [Version]"12.1.0") {
 
 Write-Host "Using isolated npm $($localNpmPackage.version) with node-gyp $($localNodeGypPackage.version)" -ForegroundColor Green
 
+# Fail before npm ci if the selected Visual Studio 2026 toolset is missing
+# its Spectre-mitigated x64 libraries. Native dependencies such as kerberos
+# compile through MSBuild and otherwise fail late with MSB8040.
+$vswherePath = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+if (Test-Path -LiteralPath $vswherePath -PathType Leaf) {
+    $vsInstallPath = (& $vswherePath -latest -products * -requires Microsoft.VisualStudio.Component.VC.CoreBuildTools -property installationPath 2>$null |
+        Select-Object -First 1)
+    if ($vsInstallPath) {
+        $spectreInstallPath = (& $vswherePath -latest -products * -requires Microsoft.VisualStudio.Component.VC.14.50.18.0.x86.x64.Spectre -property installationPath 2>$null |
+            Select-Object -First 1)
+        if (-not $spectreInstallPath) {
+            throw @"
+Visual Studio C++ Build Tools were found at:
+$vsInstallPath
+
+But the x64 Spectre-mitigated libraries required by a native dependency are missing.
+Install this one component in Visual Studio Installer:
+  Individual components -> "C++ Spectre-mitigated libraries for x64/x86 (MSVC v14.50)"
+
+Component ID:
+  Microsoft.VisualStudio.Component.VC.14.50.18.0.x86.x64.Spectre
+
+Then rerun .\build.ps1. This check prevents npm ci from running for several minutes only to fail later with MSB8040.
+"@
+        }
+        Write-Host "Visual Studio Spectre x64 libraries detected." -ForegroundColor Green
+    }
+}
+
 Write-Host "Initializing the pinned source tree..."
 Invoke-Checked -FilePath "git" -ArgumentList @("submodule", "update", "--init", "--recursive")
 
