@@ -18,7 +18,7 @@ if (-not (Test-Path -LiteralPath $sourceImage -PathType Leaf)) {
 Add-Type -AssemblyName System.Drawing
 
 $canvasSize = 512
-$iconSizes = @(16, 24, 32, 48, 64, 128)
+$iconSizes = @(16, 24, 32, 48, 64, 128, 256)
 $iconFrames = New-Object 'System.Collections.Generic.List[byte[]]'
 $sourceBitmap = $null
 $canvas = $null
@@ -29,7 +29,12 @@ $smallGraphics = $null
 try {
     # Read the checked-in user artwork. Never regenerate, recolor, crop, or
     # overwrite brand.png; it remains the authoritative source image.
-    $sourceBitmap = [System.Drawing.Bitmap]::new($sourceImage)
+    try {
+        $sourceBitmap = [System.Drawing.Bitmap]::FromFile($sourceImage)
+    }
+    catch {
+        throw "The supplied assets\\brand.png is not a valid Windows-decodable PNG. Replace it with a standard RGBA PNG and retry. Details: $($_.Exception.Message)"
+    }
     if ($sourceBitmap.Width -ne $sourceBitmap.Height) {
         throw "The application icon must be square; found $($sourceBitmap.Width)x$($sourceBitmap.Height)."
     }
