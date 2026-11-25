@@ -168,6 +168,13 @@ const logoData = (await fs.readFile(pngPath)).toString('base64');
 await fs.writeFile(workbenchLogoPath,
   `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><image width="1024" height="1024" href="data:image/png;base64,${logoData}" /></svg>\n`);
 
+// Replace the editor-group letterpress fallbacks in every theme variant as well.
+const editorLetterpressDir = path.join(source, 'src', 'vs', 'workbench', 'browser', 'parts', 'editor', 'media');
+const letterpressSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><image width="1024" height="1024" href="data:image/png;base64,${logoData}" /></svg>\n`;
+for (const variant of ['dark', 'light', 'hcDark', 'hcLight']) {
+  await fs.writeFile(path.join(editorLetterpressDir, `letterpress-${variant}.svg`), letterpressSvg);
+}
+
 
 
 const firstPartyLicense = await fs.readFile(path.join(root, 'LICENSE'), 'utf8');
