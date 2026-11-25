@@ -12,6 +12,7 @@ const publisher = String(config.publisher ?? displayName).trim();
 const website = String(config.website ?? '').trim().replace(/\/$/, '');
 const downloadsUrl = String(config.downloadsUrl ?? 'https://github.com/WorkRCS/Voidpen/actions').trim();
 const version = String(config.version ?? '');
+const release = String(config.release ?? '0001');
 
 if (!displayName || !publisher || !website) {
   throw new Error('Set displayName, publisher, and website in brand.config.json.');
@@ -19,8 +20,11 @@ if (!displayName || !publisher || !website) {
 if (!/^[a-z0-9-]+$/.test(slug)) {
   throw new Error('brand.config.json: slug must contain only lowercase letters, digits, and hyphens.');
 }
-if (version !== '0.0.1') {
-  throw new Error('The initial branded release must start at version 0.0.1.');
+if (!/^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
+  throw new Error('brand.config.json: version must use semantic versioning (for example, 0.0.1).');
+}
+if (!/^\\d{4}$/.test(release)) {
+  throw new Error('brand.config.json: release must be a four-digit identifier (for example, 0001).');
 }
 
 const iconPath = path.join(root, 'assets', 'brand.ico');
@@ -73,7 +77,7 @@ product.win32arm64AppId = '{{A7B1A9A1-0D9C-4D2E-9A54-0E4B8F6A1102}';
 product.win32x64UserAppId = '{{A7B1A9A1-0D9C-4D2E-9A54-0E4B8F6A1103}';
 product.win32arm64UserAppId = '{{A7B1A9A1-0D9C-4D2E-9A54-0E4B8F6A1104}';
 product.voidVersion = version;
-product.voidRelease = '0001';
+product.voidRelease = release;
 
 await fs.writeFile(productPath, `${JSON.stringify(product, null, '\t')}\n`);
 
