@@ -4,15 +4,17 @@ Voidpen is a Windows-first desktop programming environment for software developm
 
 ## Build a Windows installer
 
-Requirements: Windows 10/11 x64, Git, Node.js 20.18.2, npm, Python and the Visual Studio C++ Build Tools required by the build prerequisites.
+Requirements: Windows 10/11 x64, Git, Node.js 20.18.2, Python, and Visual Studio C++ Build Tools with the x64 compiler and a Windows SDK.
 
 Clone the repository with its pinned source tree:
 
 ```powershell
 git clone --recurse-submodules https://github.com/WorkRCS/Voidpen.git
 cd Voidpen
-powershell -ExecutionPolicy Bypass -File .\build.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 ```
+
+The build script bootstraps an isolated npm 11.21.2 toolchain under `.build-tools\npm`; it does not replace the npm installation managed by NVM. This npm release includes node-gyp 12.4.0, which recognises Visual Studio 2026 (18.x). Node.js remains pinned to 20.18.2.
 
 The installer is copied to:
 
