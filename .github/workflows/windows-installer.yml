@@ -33,8 +33,14 @@ jobs:
         shell: pwsh
         run: ./scripts/prepare-brand-assets.ps1
 
-      - name: Apply product branding and version
+      - name: Check branding script syntax
+        run: node --check scripts/apply-branding.mjs
+
+      - name: Apply product branding and local-only privacy defaults
         run: node scripts/apply-branding.mjs
+
+      - name: Verify privacy and brand invariants
+        run: node scripts/verify-privacy-defaults.mjs
 
       - name: Read artifact name
         id: brand
