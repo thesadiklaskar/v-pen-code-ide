@@ -262,6 +262,38 @@ const patchVisibleCopy = async (relativePath, replacements) => {
   await fs.writeFile(filename, contents);
 };
 
+await patchVisibleCopy('src/vs/workbench/contrib/void/browser/quickEditActions.ts', [
+  ['Void: Quick Edit', `${displayName}: Quick Edit`]
+]);
+
+await patchVisibleCopy('src/vs/workbench/contrib/void/browser/voidSCMService.ts', [
+  ['VoidSCM - Commit Message', `${displayName} SCM - Commit Message`],
+  ['Void: Generate Commit Message', `${displayName}: Generate Commit Message`],
+  ['Void: Cancel Commit Message Generation', `${displayName}: Cancel Commit Message Generation`]
+]);
+
+await patchVisibleCopy('src/vs/workbench/contrib/void/browser/fileService.ts', [
+  ['Void: Copy Prompt', `${displayName}: Copy Prompt`]
+]);
+
+await patchVisibleCopy('src/vs/workbench/contrib/void/browser/voidCommandBarService.ts', [
+  ['Void: Accept Diff', `${displayName}: Accept Diff`],
+  ['Void: Reject Diff', `${displayName}: Reject Diff`],
+  ['Void: Go to Next Diff', `${displayName}: Go to Next Diff`],
+  ['Void: Go to Previous Diff', `${displayName}: Go to Previous Diff`],
+  ['Void: Go to Next File with Diffs', `${displayName}: Go to Next File with Diffs`],
+  ['Void: Go to Previous File with Diffs', `${displayName}: Go to Previous File with Diffs`],
+  ['Void: Accept All Diffs in Current File', `${displayName}: Accept All Diffs in Current File`],
+  ['Void: Reject All Diffs in Current File', `${displayName}: Reject All Diffs in Current File`],
+  ['Void: Accept All Diffs in All Files', `${displayName}: Accept All Diffs in All Files`],
+  ['Void: Reject All Diffs in All Files', `${displayName}: Reject All Diffs in All Files`]
+]);
+
+await patchVisibleCopy('src/vs/workbench/contrib/void/common/metricsService.ts', [
+  ['Void: Log Debug Info', `${displayName}: Log Debug Info`],
+  ['Void Debug info:', `${displayName} Debug info:`]
+]);
+
 await patchVisibleCopy('src/vs/workbench/contrib/void/browser/sidebarPane.ts', [
   ['Open Void Sidebar', `Open ${displayName} Sidebar`]
 ]);
