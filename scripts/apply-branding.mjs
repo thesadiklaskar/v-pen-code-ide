@@ -82,7 +82,7 @@ Object.assign(product, {
   licenseUrl: 'https://github.com/WorkRCS/Voidpen/blob/main/THIRD_PARTY_NOTICES.md',
   serverLicenseUrl: 'https://github.com/WorkRCS/Voidpen/blob/main/THIRD_PARTY_NOTICES.md',
   reportIssueUrl: `${website}/issues/new`,
-  linkProtectionTrustedDomains: [website, 'https://github.com/WorkRCS/Voidpen'],
+  linkProtectionTrustedDomains: [website, 'https://github.com/WorkRCS/Voidpen', 'https://open-vsx.org'],
   enableTelemetry: false,
   enabledTelemetryLevels: { error: false, usage: false },
   removeTelemetryMachineId: true,
@@ -98,7 +98,7 @@ if (config.extensionsGallery?.serviceUrl) {
   }
   product.extensionsGallery = gallery;
 } else {
-  // No public extension marketplace is configured in the isolated default build.
+  // Open VSX is the compatible extension registry for this fork.
   delete product.extensionsGallery;
 }
 
@@ -186,57 +186,8 @@ await fs.writeFile(manifestPath, manifest);
 const gulpPath = path.join(source, 'build', 'gulpfile.vscode.js');
 let gulpSource = await fs.readFile(gulpPath, 'utf8');
 gulpSource = gulpSource.replaceAll("'Microsoft Corporation'", JSON.stringify(publisher));
-gulpSource = gulpSource.replaceAll("'Copyright (C) 2022 Microsoft. All rights reserved'", JSON.stringify(`Copyright (C) ${new Date().getFullYear()} ${publisher}. All rights reserved`));
 await fs.writeFile(gulpPath, gulpSource);
 
-// Strict local-only AI policy. Telemetry settings alone do not prevent an AI provider
-// from receiving source code, so block every cloud provider at the main-process dispatch
-// boundary and validate local endpoints before any request is made.
-const sendModulePath = path.join(source, 'src/vs/workbench/contrib/void/electron-main/llmMessage/sendLLMMessage.ts');
-let sendModule = await fs.readFile(sendModulePath, 'utf8');
-const sendModuleMarker = 'const { providerName, modelName } = modelSelection';
-const localOnlyGuard = [
-  "\tconst localOnlyProviders = new Set(['ollama', 'vLLM', 'lmStudio']);",
-  "\tif (!localOnlyProviders.has(providerName)) {",
-  "\t\tonError_({ message: 'This Voidpen build only permits local AI endpoints (Ollama, vLLM, or LM Studio). Cloud AI providers are disabled so code and prompts are not sent to remote services.', fullError: null });",
-  "\t\treturn;",
-  "\t}",
-  "\tconst localEndpoint = (settingsOfProvider[providerName] as { endpoint?: string }).endpoint ?? '';",
-  "\tlet parsedLocalEndpoint: URL;",
-  "\ttry { parsedLocalEndpoint = new URL(localEndpoint); } catch { onError_({ message: 'The AI endpoint must be a valid local URL.', fullError: null }); return; }",
-  "\tconst localHost = parsedLocalEndpoint.hostname.replaceAll('[', '').replaceAll(']', '').toLowerCase();",
-  "\tif (!['http:', 'https:'].includes(parsedLocalEndpoint.protocol) || !['localhost', '127.0.0.1', '::1'].includes(localHost)) { onError_({ message: 'Only localhost, 127.0.0.1, and ::1 AI endpoints are allowed in this Voidpen build.', fullError: null }); return; }"
-].join(String.fromCharCode(10));
-if (!sendModule.includes('const localOnlyProviders = new Set(')) {
-  if (!sendModule.includes(sendModuleMarker)) throw new Error('Could not locate the AI dispatch point for local-only enforcement.');
-  sendModule = sendModule.replace(sendModuleMarker, sendModuleMarker + String.fromCharCode(10) + localOnlyGuard);
-}
-sendModule = sendModule.replace("\tmcpTools,\n}: SendLLMMessageParams", "}: SendLLMMessageParams");
-sendModule = sendModule.replace("separateSystemMessage, chatMode, mcpTools })", "separateSystemMessage, chatMode, mcpTools: undefined })");
-await fs.writeFile(sendModulePath, sendModule);
-
-// Defense in depth for refresh/list paths: local providers must use a loopback host.
-const llmImplPath = path.join(source, 'src/vs/workbench/contrib/void/electron-main/llmMessage/sendLLMMessage.impl.ts');
-let llmImpl = await fs.readFile(llmImplPath, 'utf8');
-if (!llmImpl.includes('const assertLoopbackEndpoint =')) {
-  const sdkMarker = 'const newOpenAICompatibleSDK = async';
-  const helper = [
-    "const assertLoopbackEndpoint = (providerName: string, endpoint: string | undefined): void => {",
-    "\tlet parsed: URL;",
-    "\ttry { parsed = new URL(endpoint ?? ''); } catch { throw new Error(providerName + ' endpoint must be a valid local URL.'); }",
-    "\tconst host = parsed.hostname.replaceAll('[', '').replaceAll(']', '').toLowerCase();",
-    "\tif (!['http:', 'https:'].includes(parsed.protocol) || !['localhost', '127.0.0.1', '::1'].includes(host)) throw new Error(providerName + ' is restricted to localhost, 127.0.0.1, or ::1 in this Voidpen build.');",
-    "};",
-    ""
-  ].join(String.fromCharCode(10));
-  if (!llmImpl.includes(sdkMarker)) throw new Error('Could not locate the local AI SDK factory.');
-  llmImpl = llmImpl.replace(sdkMarker, helper + sdkMarker);
-  llmImpl = llmImpl.replace("else if (providerName === 'ollama') {\n\t\tconst thisConfig = settingsOfProvider[providerName]\n\t\treturn new OpenAI", "else if (providerName === 'ollama') {\n\t\tconst thisConfig = settingsOfProvider[providerName]\n\t\tassertLoopbackEndpoint(providerName, thisConfig.endpoint)\n\t\treturn new OpenAI");
-  llmImpl = llmImpl.replace("else if (providerName === 'vLLM') {\n\t\tconst thisConfig = settingsOfProvider[providerName]\n\t\treturn new OpenAI", "else if (providerName === 'vLLM') {\n\t\tconst thisConfig = settingsOfProvider[providerName]\n\t\tassertLoopbackEndpoint(providerName, thisConfig.endpoint)\n\t\treturn new OpenAI");
-  llmImpl = llmImpl.replace("else if (providerName === 'lmStudio') {\n\t\tconst thisConfig = settingsOfProvider[providerName]\n\t\treturn new OpenAI", "else if (providerName === 'lmStudio') {\n\t\tconst thisConfig = settingsOfProvider[providerName]\n\t\tassertLoopbackEndpoint(providerName, thisConfig.endpoint)\n\t\treturn new OpenAI");
-  llmImpl = llmImpl.replace("const newOllamaSDK = ({ endpoint }: { endpoint: string }) => {", "const newOllamaSDK = ({ endpoint }: { endpoint: string }) => {\n\tassertLoopbackEndpoint('ollama', endpoint)");
-  await fs.writeFile(llmImplPath, llmImpl);
-}
 // Privacy hardening: remove all app-owned outbound metrics and update checks.
 const metricsMainPath = path.join(source, 'src/vs/workbench/contrib/void/electron-main/metricsMainService.ts');
 const metricsHeader = (await fs.readFile(metricsMainPath, 'utf8')).split('*/')[0] + '*/' + String.fromCharCode(10, 10);
@@ -421,6 +372,50 @@ await patchVisibleCopy('src/vs/workbench/contrib/void/browser/react/src/void-set
   ['fromEditor="VS Code"', 'fromEditor="Standard editor"']
 ]);
 
+
+await patchVisibleCopy('src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts', [
+  ['"Editing evolved"', '"Code. Build. Innovate."']
+]);
+
+const welcomeCssPath = path.join(source, 'src/vs/workbench/contrib/welcomeGettingStarted/browser/media/gettingStarted.css');
+let welcomeCss = await fs.readFile(welcomeCssPath, 'utf8');
+const welcomeBrandCss = `
+/* V-Pen Welcome page branding: supplied application icon, centered product name, subtle purple atmosphere. */
+.monaco-workbench.vs-dark .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories > .gettingStartedCategoriesContainer {
+  background:
+    radial-gradient(ellipse at 76% 58%, rgba(108, 46, 255, 0.16), transparent 42%),
+    radial-gradient(ellipse at 18% 88%, rgba(61, 44, 150, 0.14), transparent 44%);
+}
+.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories > .gettingStartedCategoriesContainer > .header {
+  text-align: center;
+  align-self: end;
+  padding-bottom: 14px;
+}
+.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories > .gettingStartedCategoriesContainer > .header::before {
+  content: "";
+  display: block;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 10px;
+  background: url('../../../../browser/media/void-icon-sm.png') center / contain no-repeat;
+  filter: drop-shadow(0 0 18px rgba(126, 75, 255, 0.28));
+}
+.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories > .gettingStartedCategoriesContainer > .header h1.product-name {
+  font-size: 3.15em;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories > .gettingStartedCategoriesContainer > .header .subtitle {
+  margin-top: 6px;
+  font-size: 1.25em;
+  opacity: 0.78;
+}
+`;
+if (!welcomeCss.includes('V-Pen Welcome page branding:')) {
+  welcomeCss += '\\n' + welcomeBrandCss;
+}
+await fs.writeFile(welcomeCssPath, welcomeCss);
+
 await patchVisibleCopy('src/vs/workbench/contrib/void/browser/sidebarPane.ts', [
   ['Open Void Sidebar', `Open ${displayName} Sidebar`]
 ]);
@@ -478,92 +473,12 @@ await patchVisibleCopy('src/vs/workbench/contrib/void/browser/react/src/void-set
 ]);
 
 
-const onboardingPrivacyPath = path.join(source, 'src/vs/workbench/contrib/void/browser/react/src/void-onboarding/VoidOnboarding.tsx');
-let onboardingPrivacy = await fs.readFile(onboardingPrivacyPath, 'utf8');
-onboardingPrivacy = onboardingPrivacy.replace("const tabNames = ['Free', 'Paid', 'Local'] as const;", "const tabNames = ['Local'] as const;");
-onboardingPrivacy = onboardingPrivacy.replace("type TabName = typeof tabNames[number] | 'Cloud/Other';", "type TabName = 'Local';");
-onboardingPrivacy = onboardingPrivacy.replace("const cloudProviders: ProviderName[] = ['googleVertex', 'liteLLM', 'microsoftAzure', 'awsBedrock', 'openAICompatible'];", "");
-onboardingPrivacy = onboardingPrivacy.replace(/useState<ProviderName>\('(anthropic|gemini)'\)/g, "useState<ProviderName>('ollama')");
-const providerMapStart = onboardingPrivacy.indexOf('const providerNamesOfTab:');
-const featureMapStart = onboardingPrivacy.indexOf('const featureNameMap:', providerMapStart);
-if (providerMapStart >= 0 && featureMapStart > providerMapStart) {
-  onboardingPrivacy = onboardingPrivacy.slice(0, providerMapStart) +
-    "const providerNamesOfTab: Record<TabName, ProviderName[]> = { Local: localProviderNames };\n\n" +
-    "const descriptionOfTab: Record<TabName, string> = { Local: 'Only local models are available. Cloud AI providers are disabled in this privacy-focused build.' };\n\n\n" +
-    onboardingPrivacy.slice(featureMapStart);
-}
-onboardingPrivacy = onboardingPrivacy.replace("useState<TabName>('Free')", "useState<TabName>('Local')");
-onboardingPrivacy = onboardingPrivacy.replace("[...tabNames, 'Cloud/Other'].map(tab =>", "[...tabNames].map(tab =>");
-onboardingPrivacy = onboardingPrivacy.replace("currentTab === 'Local' || currentTab === 'Cloud/Other'", "currentTab === 'Local'");
-onboardingPrivacy = onboardingPrivacy.replace("{currentTab === 'Cloud/Other' && <ModelDump filteredProviders={cloudProviders} />}", "");
-onboardingPrivacy = onboardingPrivacy.replace("useState<WantToUseOption>('smart')", "useState<WantToUseOption>('private')");
-onboardingPrivacy = onboardingPrivacy.replace("useState<ProviderName>('anthropic')", "useState<ProviderName>('ollama')");
-onboardingPrivacy = onboardingPrivacy.replace("useState<ProviderName>('gemini')", "useState<ProviderName>('ollama')");
-onboardingPrivacy = onboardingPrivacy.replace("smart: ['anthropic', 'openAI', 'gemini', 'openRouter'],", "smart: ['ollama', 'vLLM', 'lmStudio'],");
-onboardingPrivacy = onboardingPrivacy.replace("private: ['ollama', 'vLLM', 'openAICompatible', 'lmStudio'],", "private: ['ollama', 'vLLM', 'lmStudio'],");
-onboardingPrivacy = onboardingPrivacy.replace("cheap: ['gemini', 'deepseek', 'openRouter', 'ollama', 'vLLM'],", "cheap: ['ollama', 'vLLM', 'lmStudio'],");
-onboardingPrivacy = onboardingPrivacy.replace("all: providerNames,", "all: localProviderNames,");
-await fs.writeFile(onboardingPrivacyPath, onboardingPrivacy);
-
-// Hide cloud AI configuration in Settings as a second UI-level safeguard.
-const settingsPrivacyPath = path.join(source, 'src/vs/workbench/contrib/void/browser/react/src/void-settings-tsx/Settings.tsx');
-let settingsPrivacy = await fs.readFile(settingsPrivacyPath, 'utf8');
-settingsPrivacy = settingsPrivacy.replace("import { MCPServer } from '../../../../common/mcpServiceTypes.js';" + String.fromCharCode(10), "");
-settingsPrivacy = settingsPrivacy.replace("import { useMCPServiceState } from '../util/services.js';" + String.fromCharCode(10), "");
-settingsPrivacy = settingsPrivacy.replace(", nonlocalProviderNames,", ",");
-settingsPrivacy = settingsPrivacy.replace(String.fromCharCode(9) + "const mcpService = accessor.get('IMCPService')" + String.fromCharCode(10), "");
-const mcpComponentsStart = settingsPrivacy.indexOf('// MCP Server component');
-const settingsComponentStart = settingsPrivacy.indexOf('export const Settings = () => {', mcpComponentsStart);
-if (mcpComponentsStart >= 0 && settingsComponentStart > mcpComponentsStart) {
-  settingsPrivacy = settingsPrivacy.slice(0, mcpComponentsStart) + settingsPrivacy.slice(settingsComponentStart);
-}
-settingsPrivacy = settingsPrivacy.replace("\t\t{ tab: 'mcp', label: 'MCP' },\n", "");
-const mcpSettingsStart = settingsPrivacy.indexOf("\t\t\t\t\t\t\t{/* MCP section */}");
-const mcpSettingsEnd = settingsPrivacy.indexOf("\n\t\t\t\t\t\t\t</div>", mcpSettingsStart) + "\n\t\t\t\t\t\t\t</div>".length;
-if (mcpSettingsStart >= 0 && mcpSettingsEnd > mcpSettingsStart) {
-  settingsPrivacy = settingsPrivacy.slice(0, mcpSettingsStart) +
-    "\t\t\t\t\t\t\t{/* MCP is disabled in the local-only distribution. */}\n" +
-    "\t\t\t\t\t\t\t<div className={shouldShowTab('mcp') ? '' : 'hidden'}><h2 className='text-3xl mb-2'>MCP tools disabled</h2><p className='text-void-fg-3'>External MCP servers are disabled so they cannot execute programs or send project data over the network.</p></div>" +
-    settingsPrivacy.slice(mcpSettingsEnd);
-}
-const mainProviderStart = settingsPrivacy.indexOf("\t\t\t\t\t\t\t{/* Main Providers section */}");
-const featureOptionsStart = settingsPrivacy.indexOf("\t\t\t\t\t\t\t{/* Feature Options section */}", mainProviderStart);
-if (mainProviderStart >= 0 && featureOptionsStart > mainProviderStart) {
-  settingsPrivacy = settingsPrivacy.slice(0, mainProviderStart) +
-    "\t\t\t\t\t\t\t{/* Cloud AI providers are intentionally disabled in this local-only distribution. */}\n" +
-    "\t\t\t\t\t\t\t<div className={shouldShowTab('providers') ? '' : 'hidden'}><h2 className='text-3xl mb-2'>Cloud AI providers disabled</h2><p className='text-void-fg-3'>Only loopback model endpoints are allowed so prompts and source code stay local.</p></div>\n\n" +
-    settingsPrivacy.slice(featureOptionsStart);
-}
-await fs.writeFile(settingsPrivacyPath, settingsPrivacy);
-
-// Disable feedback/survey UI by default as well as telemetry collection.
-// MCP servers can execute arbitrary local programs or make remote connections.
-// Do not load, start, toggle, or invoke any MCP server in the strict local-only build.
-const mcpChannelPath = path.join(source, 'src/vs/workbench/contrib/void/electron-main/mcpChannel.ts');
-let mcpChannel = await fs.readFile(mcpChannelPath, 'utf8');
-if (!mcpChannel.includes('MCP servers and tools are disabled in this local-only Voidpen build.')) {
-  const callStart = mcpChannel.indexOf('async call(_: unknown, command: string, params: any): Promise<any> {');
-  const callEnd = mcpChannel.indexOf('\n\t// server functions', callStart);
-  if (callStart < 0 || callEnd < 0) throw new Error('Could not locate the MCP command dispatcher.');
-  const disabledMCPCall = `async call(_: unknown, command: string, _params: any): Promise<any> {
-\t\tif (command === 'closeAllMCPServers') {
-\t\t\tawait this._closeAllMCPServers();
-\t\t\treturn;
-\t\t}
-\t\tif (command === 'refreshMCPServers' || command === 'toggleMCPServer') {
-\t\t\treturn;
-\t\t}
-\t\tthrow new Error('MCP servers and tools are disabled in this local-only Voidpen build.');
-\t}`;
-  mcpChannel = mcpChannel.slice(0, callStart) + disabledMCPCall + mcpChannel.slice(callEnd);
-}
-await fs.writeFile(mcpChannelPath, mcpChannel);
 
 const telemetrySettingsPath = path.join(source, 'src/vs/platform/telemetry/common/telemetryService.ts');
 let telemetrySettings = await fs.readFile(telemetrySettingsPath, 'utf8');
 const feedbackStart = telemetrySettings.indexOf("'telemetry.feedback.enabled':");
 if (feedbackStart >= 0) {
-  const feedbackEnd = telemetrySettings.indexOf("\n\t\t},", feedbackStart);
+  const feedbackEnd = telemetrySettings.indexOf("\\n\\t\\t},", feedbackStart);
   if (feedbackEnd > feedbackStart) {
     const feedbackBlock = telemetrySettings.slice(feedbackStart, feedbackEnd);
     telemetrySettings = telemetrySettings.slice(0, feedbackStart) +
@@ -573,4 +488,12 @@ if (feedbackStart >= 0) {
 }
 await fs.writeFile(telemetrySettingsPath, telemetrySettings);
 
-console.log(`Applied ${displayName} branding and local-only privacy defaults; product version is ${version}.`);
+const finalProduct = JSON.parse(await fs.readFile(productPath, 'utf8'));
+finalProduct.linkProtectionTrustedDomains = [
+  website,
+  'https://github.com/WorkRCS/Voidpen',
+  'https://open-vsx.org'
+];
+await fs.writeFile(productPath, `${JSON.stringify(finalProduct, null, '\\t')}\\n`);
+
+console.log(`Applied ${displayName} branding, telemetry-off defaults, and Open VSX marketplace; product version is ${version}.`);
