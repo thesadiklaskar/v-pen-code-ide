@@ -188,7 +188,6 @@ foreach ($component in $requiredVsComponents) {
 }
 
 if ($missingVsComponents.Count -gt 0) {
-    $missingIds = ($missingVsComponents | ForEach-Object { "--add `"$($_.Id)`"" }) -join " "
     $missingNames = ($missingVsComponents | ForEach-Object { "  - $($_.Name) [$($_.Id)]" }) -join "`n"
     throw @"
 Visual Studio C++ Build Tools were found at:
@@ -199,7 +198,7 @@ $missingNames
 
 Open Visual Studio Installer -> Modify -> Individual components and install each component listed above.
 
-The native modules in this source tree use Spectre-enabled MSBuild projects. The previous environment-variable workaround does not override the project-level SpectreMitigation property, so the matching MSVC, ATL, and MFC libraries must be installed.
+The native modules in this source tree use Spectre-enabled MSBuild projects, so all three matching MSVC, ATL, and MFC libraries must be installed.
 "@
 }
 Write-Host "Visual Studio 2026 C++ Spectre, ATL, and MFC libraries detected." -ForegroundColor Green
