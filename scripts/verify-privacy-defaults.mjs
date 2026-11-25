@@ -13,10 +13,14 @@ const requireCheck = (condition, message) => {
 };
 
 const product = JSON.parse(await read('product.json'));
-requireCheck(product.enableTelemetry === false, 'product.json: enableTelemetry must be false.');
-requireCheck(product.enabledTelemetryLevels?.error === false, 'product.json: error telemetry must be disabled.');
-requireCheck(product.enabledTelemetryLevels?.usage === false, 'product.json: usage telemetry must be disabled.');
-requireCheck(!product.extensionsGallery, 'product.json: no public extension gallery may be configured.');
+requireCheck(product.enableTelemetry === false, 'Product telemetry must be disabled.');
+requireCheck(product.enabledTelemetryLevels?.error === false, 'Error/crash telemetry must be disabled.');
+requireCheck(product.enabledTelemetryLevels?.usage === false, 'Usage telemetry must be disabled.');
+requireCheck(product.extensionsGallery?.serviceUrl === 'https://open-vsx.org/vscode/gallery', 'The extensions gallery must use Open VSX.');
+requireCheck(product.extensionsGallery?.itemUrl === 'https://open-vsx.org/vscode/item', 'The Open VSX item URL is missing.');
+requireCheck(product.extensionsGallery?.resourceUrlTemplate?.includes('open-vsx.org/vscode/unpkg/'), 'The Open VSX resource URL is missing.');
+requireCheck(product.linkProtectionTrustedDomains?.includes('https://open-vsx.org'), 'Open VSX must be a trusted link domain.');
+requireCheck(!product.extensionsGallery?.serviceUrl?.includes('marketplace.visualstudio.com'), 'Do not configure the Microsoft marketplace for a third-party fork.');
 
 const [
   telemetryUtils,
@@ -32,6 +36,8 @@ const [
   providerSettings,
   onboarding,
   settings,
+  welcome,
+  welcomeCss,
 ] = await Promise.all([
   read('src/vs/platform/telemetry/common/telemetryUtils.ts'),
   read('src/vs/platform/telemetry/common/telemetryService.ts'),
@@ -46,29 +52,34 @@ const [
   read('src/vs/workbench/contrib/void/common/voidSettingsTypes.ts'),
   read('src/vs/workbench/contrib/void/browser/react/src/void-onboarding/VoidOnboarding.tsx'),
   read('src/vs/workbench/contrib/void/browser/react/src/void-settings-tsx/Settings.tsx'),
+  read('src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts'),
+  read('src/vs/workbench/contrib/welcomeGettingStarted/browser/media/gettingStarted.css'),
 ]);
 
 requireCheck(/export function getTelemetryLevel\([^]*?return TelemetryLevel\.NONE;/.test(telemetryUtils), 'Telemetry gate must always return NONE.');
-requireCheck(!metricsService.includes('posthog-node') && !metricsService.includes('client.capture('), 'Void metrics service must be a no-op.');
-requireCheck(!updateService.includes('fetch(') && !updateService.includes('checkForUpdates('), 'Void product update service must not make network requests.');
-requireCheck(!contribution.includes("import './metricsPollService.js'"), 'Metrics poll service must not be registered.');
-requireCheck(!contribution.includes("import './voidUpdateActions.js'"), 'Void update UI must not be registered.');
+requireCheck(!metricsService.includes('posthog-node') && !metricsService.includes('client.capture('), 'Product analytics service must be a no-op.');
+requireCheck(!updateService.includes('fetch(') && !updateService.includes('checkForUpdates('), 'Product-owned update checker must not make network requests.');
+requireCheck(!contribution.includes("import './metricsPollService.js'"), 'Product metrics poller must not be registered.');
+requireCheck(!contribution.includes("import './voidUpdateActions.js'"), 'Product updater UI must not be registered.');
 
-requireCheck(aiDispatch.includes("new Set(['ollama', 'vLLM', 'lmStudio'])"), 'AI dispatch must permit only local providers.');
-requireCheck(aiDispatch.includes('mcpTools: undefined'), 'MCP tools must not be passed to AI requests.');
-requireCheck(aiImplementation.includes('const assertLoopbackEndpoint ='), 'Local AI endpoint validator is missing.');
-requireCheck((aiImplementation.match(/assertLoopbackEndpoint\(providerName, thisConfig\.endpoint\)/g) ?? []).length >= 3, 'Ollama, vLLM, and LM Studio must validate loopback endpoints.');
-requireCheck(mcpChannel.includes('MCP servers and tools are disabled in this local-only Voidpen build.'), 'MCP command dispatcher must be disabled.');
+requireCheck(!aiDispatch.includes('localOnlyProviders'), 'The agentic AI provider flow must not be restricted to local providers.');
+requireCheck(!aiDispatch.includes('mcpTools: undefined'), 'MCP tool context must not be forcibly removed from AI requests.');
+requireCheck(!aiImplementation.includes('assertLoopbackEndpoint'), 'Cloud and custom AI provider endpoints must remain configurable.');
+requireCheck(!mcpChannel.includes('MCP servers and tools are disabled'), 'MCP server and tool execution must remain available.');
 
-requireCheck(/'update\.mode': \{[^]*?default: 'none'/.test(updateConfig), 'Automatic product updates must default to none.');
+requireCheck(/'update\.mode': \{[^]*?default: 'none'/.test(updateConfig), 'Product automatic update checks must default off.');
 requireCheck(/'extensions\.autoUpdate': \{[^]*?default: false/.test(extensionConfig), 'Extension auto-update must default off.');
-requireCheck(/'extensions\.autoCheckUpdates': \{[^]*?default: false/.test(extensionConfig), 'Extension update checks must default off.');
-requireCheck(/autoRefreshModels: false/.test(providerSettings), 'Automatic AI model discovery must default off.');
-requireCheck(onboarding.includes("const tabNames = ['Local'] as const;"), 'Onboarding must offer only local AI providers.');
-requireCheck(onboarding.includes('Only local models are available.'), 'Onboarding must explain the local-only AI restriction.');
-requireCheck(!settings.includes('nonlocalProviderNames'), 'Cloud-provider settings must not be exposed.');
+requireCheck(/'extensions\.autoCheckUpdates': \{[^]*?default: false/.test(extensionConfig), 'Background extension update checks must default off.');
+requireCheck(/autoRefreshModels: false/.test(providerSettings), 'Background model discovery must default off.');
+requireCheck(onboarding.includes("const tabNames = ['Free', 'Paid', 'Local'] as const;'), 'All original AI provider setup tabs must remain available.');
+requireCheck(onboarding.includes("['anthropic', 'openAI', 'gemini', 'openRouter']"), 'Cloud AI provider setup options must remain available.');
+requireCheck(settings.includes('nonlocalProviderNames'), 'Cloud AI provider settings must remain available.');
+
+requireCheck(welcome.includes('Code. Build. Innovate.'), 'V-Pen Welcome tagline is missing.');
+requireCheck(welcomeCss.includes('V-Pen Welcome page branding:'), 'V-Pen Welcome page logo styling is missing.');
 
 const brand = await fs.readFile(brandPath);
+requireCheck(brand.length > 1024 && brand.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), 'assets/brand.png is not a valid PNG file.');
 const logoFiles = [
   'src/vs/workbench/browser/media/void-icon-sm.png',
   'resources/win32/logo_cube_noshadow.png',
@@ -84,15 +95,15 @@ for (const relativePath of logoFiles) {
   requireCheck(asset.equals(brand), 'Product logo does not match assets/brand.png: ' + relativePath);
 }
 const workbenchSvg = await read('src/vs/workbench/browser/media/code-icon.svg');
-requireCheck(workbenchSvg.includes('data:image/png;base64,' + brand.toString('base64')), 'Workbench product SVG does not embed the supplied brand artwork.');
+requireCheck(workbenchSvg.includes('data:image/png;base64,' + brand.toString('base64')), 'Workbench product mark does not embed the supplied artwork.');
 const feedbackMatch = telemetryService.match(/'telemetry\.feedback\.enabled': \{[^]*?'default': (true|false)/);
 requireCheck(feedbackMatch?.[1] === 'false', 'Telemetry feedback/survey UI must default off.');
 
 if (failures.length) {
-  console.error('Voidpen privacy/branding verification FAILED:');
+  console.error('V-Pen privacy/branding verification FAILED:');
   for (const failure of failures) console.error(' - ' + failure);
   process.exitCode = 1;
 } else {
-  console.log('Voidpen privacy/branding verification passed.');
-  console.log('Verified: no product telemetry, no product updater, no public gallery, local-loopback AI only, MCP disabled, and supplied logos in all configured resources.');
+  console.log('V-Pen privacy/branding verification passed.');
+  console.log('Verified: no product telemetry, Open VSX marketplace, full agentic AI providers, MCP workflow, update-safe defaults, and supplied application/Welcome logos.');
 }
