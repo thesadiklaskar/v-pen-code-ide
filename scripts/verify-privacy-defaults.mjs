@@ -96,7 +96,7 @@ for (const relativePath of logoFiles) {
 }
 const workbenchSvg = await read('src/vs/workbench/browser/media/code-icon.svg');
 requireCheck(workbenchSvg.includes('data:image/png;base64,' + brand.toString('base64')), 'Workbench product mark does not embed the supplied artwork.');
-const feedbackMatch = telemetryService.match(/'telemetry\.feedback\.enabled': \{[^]*?'default': (true|false)/);
+const feedbackMatch = telemetryService.match(/'telemetry\.feedback\.enabled': \{[^]*?default: (true|false)/);
 requireCheck(feedbackMatch?.[1] === 'false', 'Telemetry feedback/survey UI must default off.');
 
 if (failures.length) {
