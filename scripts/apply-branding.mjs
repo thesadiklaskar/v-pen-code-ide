@@ -71,8 +71,8 @@ product.win32x64AppId = '{{A7B1A9A1-0D9C-4D2E-9A54-0E4B8F6A1101}';
 product.win32arm64AppId = '{{A7B1A9A1-0D9C-4D2E-9A54-0E4B8F6A1102}';
 product.win32x64UserAppId = '{{A7B1A9A1-0D9C-4D2E-9A54-0E4B8F6A1103}';
 product.win32arm64UserAppId = '{{A7B1A9A1-0D9C-4D2E-9A54-0E4B8F6A1104}';
-delete product.voidVersion;
-delete product.voidRelease;
+product.voidVersion = version;
+product.voidRelease = '0001';
 
 await fs.writeFile(productPath, `${JSON.stringify(product, null, '\t')}\n`);
 
