@@ -7,12 +7,5 @@
   "version": "0.0.1",
   "downloadsUrl": "https://github.com/WorkRCS/Voidpen/releases/latest",
   "release": "0001",
-  "extensionsGallery": {
-    "serviceUrl": "https://open-vsx.org/vscode/gallery",
-    "itemUrl": "https://open-vsx.org/vscode/item",
-    "controlUrl": "",
-    "extensionUrlTemplate": "https://open-vsx.org/vscode/gallery/{publisher}/{name}/latest",
-    "resourceUrlTemplate": "https://open-vsx.org/vscode/unpkg/{publisher}/{name}/{version}/{path}",
-    "nlsBaseUrl": ""
-  }
+  "extensionsGallery": null
 }
