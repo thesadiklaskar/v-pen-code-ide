@@ -412,7 +412,7 @@ const welcomeBrandCss = `
 }
 `;
 if (!welcomeCss.includes('V-Pen Welcome page branding:')) {
-  welcomeCss += '\\n' + welcomeBrandCss;
+  welcomeCss += String.fromCharCode(10) + welcomeBrandCss;
 }
 await fs.writeFile(welcomeCssPath, welcomeCss);
 
@@ -478,7 +478,7 @@ const telemetrySettingsPath = path.join(source, 'src/vs/platform/telemetry/commo
 let telemetrySettings = await fs.readFile(telemetrySettingsPath, 'utf8');
 const feedbackStart = telemetrySettings.indexOf("'telemetry.feedback.enabled':");
 if (feedbackStart >= 0) {
-  const feedbackEnd = telemetrySettings.indexOf("\\n\\t\\t},", feedbackStart);
+  const feedbackEnd = telemetrySettings.indexOf(String.fromCharCode(10, 9, 9) + "},", feedbackStart);
   if (feedbackEnd > feedbackStart) {
     const feedbackBlock = telemetrySettings.slice(feedbackStart, feedbackEnd);
     telemetrySettings = telemetrySettings.slice(0, feedbackStart) +
@@ -494,6 +494,6 @@ finalProduct.linkProtectionTrustedDomains = [
   'https://github.com/WorkRCS/Voidpen',
   'https://open-vsx.org'
 ];
-await fs.writeFile(productPath, `${JSON.stringify(finalProduct, null, '\\t')}\\n`);
+await fs.writeFile(productPath, `${JSON.stringify(finalProduct, null, String.fromCharCode(9))}${String.fromCharCode(10)}`);
 
 console.log(`Applied ${displayName} branding, telemetry-off defaults, and Open VSX marketplace; product version is ${version}.`);
