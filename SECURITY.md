@@ -1,27 +1,29 @@
 # Security posture
 
-## Defaults in this build
+## Product defaults
 
-- Application telemetry, crash reporting, and product-owned analytics are disabled.
-- The editor's product update path and automatic update checks are disabled.
-- Extension auto-updates are disabled by default; approved updates should be installed from a separately reviewed source.
-- No public extension marketplace is configured. Extensions can be installed from reviewed local VSIX packages or an organisation-managed registry.
-- Existing extension-host, language-server, debugger, terminal, and editor execution behavior is retained for compatibility.
+- Product telemetry, error telemetry, crash/error reporting, and product-owned analytics are disabled.
+- Product-owned update checks are disabled.
+- Extension background update checks and auto-updates default to off.
+- The extension registry is Open VSX. Extension installation is still code execution and must be governed by trust/allowlist policy.
+- Agentic AI providers, model setup, MCP tools, terminal, debugger, extension host, and language services remain available.
 
-## Extension and workspace safety
+## Workspace and extension safety
 
-Workspace Trust should remain enabled. Do not run untrusted workspace tasks, debug configurations, terminals, build scripts, language servers, or extensions on sensitive data. Extensions execute code with the permissions of the user running the editor; they are not sandboxed by the telemetry or privacy settings.
+Workspace Trust should remain enabled. Do not run untrusted workspace tasks, debug configurations, terminal commands, build scripts, language servers, MCP servers, or extensions on sensitive data.
 
-For high-assurance environments, maintain an internal extension allowlist and mirror, verify package hashes and publisher identity, scan VSIX archives, and restrict extension installation to approved packages.
+Extensions and MCP servers execute with the permissions of the user running V-Pen; they are not sandboxed by telemetry settings. Review publishers, package hashes, source, permissions, and network behavior. Maintain an approved extension allowlist for organisational use.
+
+## Confidential and offline workloads
+
+For confidential source code, prefer a local inference server bound to loopback and disable unnecessary remote MCP/extension integrations. Cloud AI providers receive the prompt and code/context intentionally sent to them.
+
+For strict no-outbound operation, use OS-level outbound-deny rules or an air-gapped workstation. The included Windows firewall script blocks outbound traffic machine-wide; this also prevents Marketplace access, cloud AI, updates, Git, and other internet access. Linux/macOS require their own firewall/network configuration.
 
 ## Build and release controls
 
-The repository pins the upstream source commit as a submodule. Build on a clean, patched Windows build host with the pinned Node.js version and locked npm dependencies. Before distribution, add an SBOM, verify the dependency/license inventory, scan the installer, sign the executable with your organisation's code-signing certificate, and verify the signature on the target device.
-
-## Reporting
-
-Do not publish exploit details, credentials, private keys, customer data, or classified material in public issues. Use GitHub's private vulnerability reporting from the repository Security tab when available, or contact the repository maintainers through a verified private channel.
+The repository pins the upstream editor source as a submodule. Build on a clean, patched build host with pinned Node.js and locked npm dependencies. Before organisational distribution, generate an SBOM, verify dependencies and licenses, scan the installer, sign it with your organisation's code-signing certificate, and verify the signature on the target device.
 
 ## Assurance limitation
 
-Telemetry is disabled in the product build, but that is not equivalent to a network sandbox or a formal security certification. No claim is made that this editor is currently certified for military, classified, or safety-critical workloads. Those deployments require independent code review, threat modelling, extension governance, endpoint controls, and operational approval.
+V-Pen is a branded modification of an open-source editor, not an independently security-audited product. No claim is made that it is certified for military, classified, or safety-critical workloads. Such deployments require independent code review, threat modelling, extension governance, endpoint controls, operational approval, and formal validation.
