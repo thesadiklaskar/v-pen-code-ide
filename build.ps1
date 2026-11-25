@@ -195,7 +195,8 @@ if ($missingVs2022Components.Count -gt 0) {
     foreach ($componentId in $missingVs2022Components) {
         $installerArguments += @("--add", $componentId)
     }
-    $installerArguments += @("--includeRecommended", "--passive", "--wait", "--norestart")
+    # Start-Process -Wait below waits for setup.exe; Visual Studio Installer's setup.exe does not support a --wait switch.
+    $installerArguments += @("--includeRecommended", "--passive", "--norestart")
 
     Write-Host "The Visual Studio Installer will request elevation and add these components:" -ForegroundColor Yellow
     $missingVs2022Components | ForEach-Object { Write-Host "  $_" }
