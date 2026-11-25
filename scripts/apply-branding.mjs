@@ -238,6 +238,16 @@ if (telemetryImport) {
 }
 await fs.writeFile(telemetryPath, telemetry);
 
+// Prevent background model discovery from contacting configured providers at startup.
+const aiSettingsTypesPath = path.join(source, 'src/vs/workbench/contrib/void/common/voidSettingsTypes.ts');
+let aiSettingsTypes = await fs.readFile(aiSettingsTypesPath, 'utf8');
+const refreshDefault = 'autoRefreshModels: true,';
+if (!aiSettingsTypes.includes(refreshDefault)) {
+  throw new Error('Could not locate the automatic model refresh default.');
+}
+aiSettingsTypes = aiSettingsTypes.replace(refreshDefault, 'autoRefreshModels: false,');
+await fs.writeFile(aiSettingsTypesPath, aiSettingsTypes);
+
 // Keep offline-safe defaults while preserving explicit, user-initiated extension installs.
 const updateConfigPath = path.join(source, 'src/vs/platform/update/common/update.config.contribution.ts');
 let updateConfig = await fs.readFile(updateConfigPath, 'utf8');
