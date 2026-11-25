@@ -22,7 +22,6 @@ requireCheck(product.extensionsGallery?.resourceUrlTemplate?.includes('open-vsx.
 requireCheck(product.linkProtectionTrustedDomains?.includes('https://open-vsx.org'), 'Open VSX must be a trusted link domain.');
 requireCheck(product.licenseName === 'Proprietary Commercial Source-Available License', 'Product must expose the V-Pen source-available license name.');
 requireCheck(product.licenseFileName === 'LICENSE.rtf', 'Installer and About dialog must point to the V-Pen license document.');
-requireCheck(installerConfig.includes("'LicenseFile:") || installerConfig.includes("LicenseFile:"), 'The installer must display the license agreement page.');
 
 
 requireCheck(!product.extensionsGallery?.serviceUrl?.includes('marketplace.visualstudio.com'), 'Do not configure the Microsoft marketplace for a third-party fork.');
@@ -68,6 +67,8 @@ const [
   read('build/win32/code.iss'),
   read('src/vs/platform/encryption/electron-main/encryptionMainService.ts'),
 ]);
+
+requireCheck(installerConfig.includes("'LicenseFile:") || installerConfig.includes("LicenseFile:"), 'The installer must display the license agreement page.');
 
 requireCheck(/export function getTelemetryLevel\([^]*?return TelemetryLevel\.NONE;/.test(telemetryUtils), 'Telemetry gate must always return NONE.');
 requireCheck(!metricsService.includes('posthog-node') && !metricsService.includes('client.capture('), 'Product analytics service must be a no-op.');
