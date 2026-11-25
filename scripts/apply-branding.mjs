@@ -614,6 +614,15 @@ encryptionMain = encryptionMain.slice(0, setPlainStart) + [
 ].join(String.fromCharCode(10)) + encryptionMain.slice(setPlainEnd);
 await fs.writeFile(encryptionMainPath, encryptionMain);
 
+encryptionMain = encryptionMain.replace(
+  "import { KnownStorageProvider, IEncryptionMainService, PasswordStoreCLIOption } from '../common/encryptionService.js';",
+  "import { KnownStorageProvider, IEncryptionMainService } from '../common/encryptionService.js';"
+);
+encryptionMain = encryptionMain.replace(
+  'interface ISafeStorageAdditionalAPIs {\\n\\tsetUsePlainTextEncryption(usePlainText: boolean): void;\\n\\tgetSelectedStorageBackend(): string;\\n}',
+  'interface ISafeStorageAdditionalAPIs {\\n\\tgetSelectedStorageBackend(): string;\\n}'
+);
+
 const workspaceTrustPath = path.join(source, 'src/vs/workbench/services/workspaces/common/workspaceTrust.ts');
 let workspaceTrust = await fs.readFile(workspaceTrustPath, 'utf8');
 const vulnerableTrustReturn = 'return !!this.configurationService.getValue(WORKSPACE_TRUST_ENABLED);';
