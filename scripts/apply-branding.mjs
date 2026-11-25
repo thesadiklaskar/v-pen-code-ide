@@ -137,10 +137,30 @@ const winResources = path.join(source, 'resources', 'win32');
 await fs.copyFile(iconPath, path.join(winResources, 'code.ico'));
 await fs.copyFile(iconPath, path.join(winResources, 'default.ico'));
 
-// Update application icon resources only. Keep the upstream welcome artwork,
-// tile PNGs, and other in-app imagery unchanged.
 const voidIcons = path.join(source, 'void_icons');
 await fs.copyFile(iconPath, path.join(voidIcons, 'code.ico'));
+
+// Replace product-logo artwork only. Generic language/file icons, debugger
+// glyphs, and the workbench layout are intentionally left unchanged.
+const productLogoFiles = [
+  'src/vs/workbench/browser/media/void-icon-sm.png',
+  'resources/win32/logo_cube_noshadow.png',
+  'resources/win32/code_70x70.png',
+  'resources/win32/code_150x150.png',
+  'resources/linux/code.png',
+  'void_icons/cubecircled.png',
+  'void_icons/logo_cube_noshadow.png',
+  'void_icons/slice_of_void.png'
+];
+for (const relativePath of productLogoFiles) {
+  await fs.copyFile(pngPath, path.join(source, relativePath));
+}
+
+// Embed the same local artwork in the workbench product mark SVG.
+const workbenchLogoPath = path.join(source, 'src', 'vs', 'workbench', 'browser', 'media', 'code-icon.svg');
+const logoData = (await fs.readFile(pngPath)).toString('base64');
+await fs.writeFile(workbenchLogoPath,
+  `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><image width="1024" height="1024" href="data:image/png;base64,${logoData}" /></svg>\n`);
 
 const setupPath = path.join(source, 'build', 'win32', 'code.iss');
 let setup = await fs.readFile(setupPath, 'utf8');
