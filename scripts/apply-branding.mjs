@@ -79,8 +79,10 @@ Object.assign(product, {
   darwinBundleIdentifier: `${config.bundleIdentifierPrefix ?? 'com.workrcs'}.${applicationName}`,
   linuxIconName: `${applicationName}-editor`,
   urlProtocol: applicationName,
-  licenseUrl: 'https://github.com/WorkRCS/Voidpen/blob/main/THIRD_PARTY_NOTICES.md',
-  serverLicenseUrl: 'https://github.com/WorkRCS/Voidpen/blob/main/THIRD_PARTY_NOTICES.md',
+  licenseName: 'Proprietary Commercial Source-Available License',
+  licenseFileName: 'LICENSE.rtf',
+  licenseUrl: 'https://github.com/WorkRCS/Voidpen/blob/main/LICENSE',
+  serverLicenseUrl: 'https://github.com/WorkRCS/Voidpen/blob/main/LICENSE',
   reportIssueUrl: `${website}/issues/new`,
   linkProtectionTrustedDomains: [website, 'https://github.com/WorkRCS/Voidpen', 'https://open-vsx.org'],
   enableTelemetry: false,
@@ -162,6 +164,24 @@ const logoData = (await fs.readFile(pngPath)).toString('base64');
 await fs.writeFile(workbenchLogoPath,
   `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><image width="1024" height="1024" href="data:image/png;base64,${logoData}" /></svg>\n`);
 
+
+const firstPartyLicense = await fs.readFile(path.join(root, 'LICENSE'), 'utf8');
+const escapeRtfText = value => value
+  .replaceAll('\\\\', '\\\\\\\\')
+  .replaceAll('{', '\\\\{')
+  .replaceAll('}', '\\\\}')
+  .split(String.fromCharCode(10))
+  .map(line => line.length === 0 ? '\\\\par' : line + '\\\\par')
+  .join(String.fromCharCode(10));
+const licenseRtf = [
+  '{\\\\rtf1\\\\ansi\\\\deff0',
+  '{\\\\fonttbl{\\\\f0\\\\fswiss Arial;}}',
+  '\\\\viewkind4\\\\uc1\\\\f0\\\\fs20',
+  escapeRtfText(firstPartyLicense),
+  '}'
+].join(String.fromCharCode(10));
+await fs.writeFile(path.join(source, 'LICENSE.rtf'), licenseRtf, 'ascii');
+
 const setupPath = path.join(source, 'build', 'win32', 'code.iss');
 let setup = await fs.readFile(setupPath, 'utf8');
 const replaceLine = (text, key, value) => text.replace(new RegExp(`^${key}=.*$`, 'm'), `${key}=${value}`);
@@ -169,6 +189,7 @@ setup = replaceLine(setup, 'AppPublisher', publisher);
 setup = replaceLine(setup, 'AppPublisherURL', website);
 setup = replaceLine(setup, 'AppSupportURL', website);
 setup = replaceLine(setup, 'AppUpdatesURL', website);
+setup = setup.replaceAll("'; LicenseFile:", "'LicenseFile:");
 setup = replaceLine(setup, 'OutputBaseFilename', `{#ApplicationName}-Setup-{#Version}-{#Arch}`);
 const smallImage = Array(7).fill('{#RepoDir}\\resources\\win32\\inno-brand.bmp').join(',');
 setup = setup.replace(/^WizardSmallImageFile=.*$/m, `WizardSmallImageFile="${smallImage}"`);
@@ -495,5 +516,51 @@ finalProduct.linkProtectionTrustedDomains = [
   'https://open-vsx.org'
 ];
 await fs.writeFile(productPath, `${JSON.stringify(finalProduct, null, String.fromCharCode(9))}${String.fromCharCode(10)}`);
+
+
+const workspaceTrustPath = path.join(source, 'src/vs/workbench/services/workspaces/common/workspaceTrust.ts');
+let workspaceTrust = await fs.readFile(workspaceTrustPath, 'utf8');
+const vulnerableTrustReturn = 'return !!this.configurationService.getValue(WORKSPACE_TRUST_ENABLED);';
+const hardenedTrustReturn = [
+  'const enabled = this.configurationService.getValue(WORKSPACE_TRUST_ENABLED);',
+  "return typeof enabled === 'boolean' ? enabled : true;"
+].join(String.fromCharCode(10) + '\\t\\t');
+if (workspaceTrust.includes(vulnerableTrustReturn)) {
+  workspaceTrust = workspaceTrust.replace(vulnerableTrustReturn, hardenedTrustReturn);
+} else if (!workspaceTrust.includes("return typeof enabled === 'boolean' ? enabled : true;")) {
+  throw new Error('Workspace Trust fail-closed patch could not find the expected upstream implementation.');
+}
+await fs.writeFile(workspaceTrustPath, workspaceTrust);
+
+const workspaceTrustTestPath = path.join(source, 'src/vs/workbench/services/workspaces/test/common/workspaceTrust.test.ts');
+let workspaceTrustTest = await fs.readFile(workspaceTrustTestPath, 'utf8');
+const trustRegressionName = "test('workspace trust stays enabled when the setting value is missing or not a boolean'";
+if (!workspaceTrustTest.includes(trustRegressionName)) {
+  const testAnchor = "\\t\\ttest('workspace trust disabled (--disable-workspace-trust)', () => {";
+  const regressionTest = [
+    "\\t\\ttest('workspace trust stays enabled when the setting value is missing or not a boolean', async () => {",
+    "\\t\\t\\tconst settings = [",
+    "\\t\\t\\t\\t{ workspace: { trust: undefined } },",
+    "\\t\\t\\t\\t{ workspace: { trust: 'x' } },",
+    "\\t\\t\\t\\t{ workspace: 'x' },",
+    "\\t\\t\\t\\t{ workspace: { trust: { enabled: 'x' } } },",
+    "\\t\\t\\t\\t{ workspace: { trust: { enabled: 0 } } },",
+    "\\t\\t\\t\\t{ workspace: { trust: { enabled: null } } },",
+    "\\t\\t\\t\\t{ workspace: { trust: { enabled: { x: 1 } } } }",
+    "\\t\\t\\t];",
+    "\\t\\t\\tfor (const value of settings) {",
+    "\\t\\t\\t\\tawait configurationService.setUserConfiguration('security', value);",
+    "\\t\\t\\t\\tconst testObject = store.add(instantiationService.createInstance(WorkspaceTrustEnablementService));",
+    "\\t\\t\\t\\tassert.strictEqual(testObject.isWorkspaceTrustEnabled(), true, JSON.stringify(value));",
+    "\\t\\t\\t}",
+    "\\t\\t});",
+    ""
+  ].join(String.fromCharCode(10));
+  if (!workspaceTrustTest.includes(testAnchor)) {
+    throw new Error('Workspace Trust regression-test insertion point was not found.');
+  }
+  workspaceTrustTest = workspaceTrustTest.replace(testAnchor, regressionTest + testAnchor);
+}
+await fs.writeFile(workspaceTrustTestPath, workspaceTrustTest);
 
 console.log(`Applied ${displayName} branding, telemetry-off defaults, and Open VSX marketplace; product version is ${version}.`);
