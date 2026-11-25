@@ -97,67 +97,125 @@ if ($actualNode -ne $expectedNode) {
 
 Write-Host "Using Node.js $actualNode from $nodeDirectory" -ForegroundColor Green
 
-Write-Host "Using npm $((& $npmCmd --version).Trim())"
+# Keep native-addon builds reproducible with a known node-gyp version. The
+# isolated npm lives in the repo's ignored .build-tools folder and never
+# changes the user's NVM/global npm installation.
+$requiredNpm = "11.21.2"
+$npmBootstrapRoot = Join-Path $repoRoot ".build-tools\npm"
+$npmPackageRoot = Join-Path $npmBootstrapRoot "node_modules\npm"
+$localNpmCli = Join-Path $npmPackageRoot "bin\npm-cli.js"
+$npmPackageJson = Join-Path $npmPackageRoot "package.json"
+$nodeGypPackageJson = Join-Path $npmPackageRoot "node_modules\node-gyp\package.json"
 
-# The pinned upstream Void source officially targets Visual Studio 2022 on Windows.
-# Its preinstall check only recognises VS 2022/2019/2017; force node-gyp to the
-# recommended v143 toolset instead of auto-selecting VS 2026 v145.
+$needsNpmBootstrap = $true
+if ((Test-Path -LiteralPath $npmPackageJson -PathType Leaf) -and
+    (Test-Path -LiteralPath $nodeGypPackageJson -PathType Leaf) -and
+    (Test-Path -LiteralPath $localNpmCli -PathType Leaf)) {
+    $installedNpm = Get-Content -LiteralPath $npmPackageJson -Raw | ConvertFrom-Json
+    $installedNodeGyp = Get-Content -LiteralPath $nodeGypPackageJson -Raw | ConvertFrom-Json
+    if ($installedNpm.version -eq $requiredNpm -and
+        [Version]$installedNodeGyp.version -ge [Version]"12.1.0") {
+        $needsNpmBootstrap = $false
+    }
+}
+
+if ($needsNpmBootstrap) {
+    Write-Host "Preparing isolated npm $requiredNpm..." -ForegroundColor Cyan
+    New-Item -ItemType Directory -Path $npmBootstrapRoot -Force | Out-Null
+    Invoke-Checked -FilePath $npmCmd -ArgumentList @(
+        "install", "--prefix", $npmBootstrapRoot, "--no-save",
+        "--no-package-lock", "--ignore-scripts", "--no-audit",
+        "--no-fund", "npm@$requiredNpm"
+    )
+}
+
+if (-not (Test-Path -LiteralPath $localNpmCli -PathType Leaf)) {
+    throw "Could not prepare the isolated npm CLI at $localNpmCli."
+}
+$localNpmPackage = Get-Content -LiteralPath $npmPackageJson -Raw | ConvertFrom-Json
+$localNodeGypPackage = Get-Content -LiteralPath $nodeGypPackageJson -Raw | ConvertFrom-Json
+if ($localNpmPackage.version -ne $requiredNpm -or
+    [Version]$localNodeGypPackage.version -lt [Version]"12.1.0") {
+    throw "The isolated npm/node-gyp toolchain is not the expected version."
+}
+Write-Host "Using npm $($localNpmPackage.version) / node-gyp $($localNodeGypPackage.version)" -ForegroundColor Green
+
+# Locate the Visual Studio 2022 Community instance even when it was installed
+# without workloads. Requiring VC.CoreBuildTools here would incorrectly hide
+# the installed VS instance and report that Visual Studio itself was missing.
 $vswherePath = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
 if (-not (Test-Path -LiteralPath $vswherePath -PathType Leaf)) {
     throw "Visual Studio Installer's vswhere.exe was not found. Install Visual Studio 2022 Community."
 }
 
-$vs2022InstallPath = (& $vswherePath -latest -version "[17.0,18.0)" -products * -requires Microsoft.VisualStudio.Component.VC.CoreBuildTools -property installationPath 2>$null |
+$vs2022InstallPath = (& $vswherePath -latest -version "[17.0,18.0)" -products Microsoft.VisualStudio.Product.Community -property installationPath 2>$null |
     Select-Object -First 1)
 if (-not $vs2022InstallPath) {
-    throw @"
-This pinned Void source expects Visual Studio 2022 for Windows native modules.
-Visual Studio 2026 Build Tools is not the supported toolchain for this source revision.
-
-Install Visual Studio 2022 Community with:
-  - Desktop development with C++
-  - Node.js build tools
-  - MSVC v143 x64/x86 Spectre-mitigated libraries
-  - C++ ATL for latest v143 build tools with Spectre mitigations
-  - C++ MFC for latest v143 build tools with Spectre mitigations
-
-Then rerun .\build.ps1. Your existing Visual Studio 2026 installation can remain installed.
-"@
+    throw "Visual Studio 2022 Community is not installed. Install it with: winget install --id Microsoft.VisualStudio.2022.Community --exact"
 }
 
 $requiredVs2022Components = @(
-    @{
-        Id = "Microsoft.VisualStudio.Component.VC.Runtimes.x86.x64.Spectre"
-        Name = "MSVC v143 x64/x86 Spectre-mitigated libraries"
-    },
-    @{
-        Id = "Microsoft.VisualStudio.Component.VC.ATL.Spectre"
-        Name = "C++ ATL for latest v143 build tools with Spectre mitigations"
-    },
-    @{
-        Id = "Microsoft.VisualStudio.Component.VC.ATLMFC.Spectre"
-        Name = "C++ MFC for latest v143 build tools with Spectre mitigations"
-    }
+    "Microsoft.VisualStudio.Workload.NativeDesktop",
+    "Microsoft.VisualStudio.Workload.Node",
+    "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+    "Microsoft.VisualStudio.Component.VC.Runtimes.x86.x64.Spectre",
+    "Microsoft.VisualStudio.Component.VC.ATL.Spectre",
+    "Microsoft.VisualStudio.Component.VC.ATLMFC.Spectre"
 )
 
-$missingVs2022Components = @()
-foreach ($component in $requiredVs2022Components) {
-    $componentInstallPath = (& $vswherePath -latest -version "[17.0,18.0)" -products * -requires $component.Id -property installationPath 2>$null |
-        Select-Object -First 1)
-    if (-not $componentInstallPath -or $componentInstallPath -ne $vs2022InstallPath) {
-        $missingVs2022Components += $component
+function Get-MissingVs2022Components {
+    $missing = @()
+    foreach ($componentId in $requiredVs2022Components) {
+        $componentPath = (& $vswherePath -latest -version "[17.0,18.0)" -products Microsoft.VisualStudio.Product.Community -requires $componentId -property installationPath 2>$null |
+            Select-Object -First 1)
+        if (-not $componentPath -or $componentPath.Trim() -ne $vs2022InstallPath.Trim()) {
+            $missing += $componentId
+        }
     }
+    return $missing
 }
 
+$missingVs2022Components = @(Get-MissingVs2022Components)
 if ($missingVs2022Components.Count -gt 0) {
-    $missingNames = ($missingVs2022Components | ForEach-Object { "  - $($_.Name) [$($_.Id)]" }) -join "`n"
-    throw @"
-Visual Studio 2022 was found at:
-$vs2022InstallPath
+    Write-Host "Visual Studio 2022 is installed, but its C++/Node workloads are incomplete." -ForegroundColor Yellow
+    Write-Host "Adding the upstream-required workloads and native libraries..." -ForegroundColor Cyan
 
-Install these missing Individual Components:
-$missingNames
-"@
+    $setupExe = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\setup.exe"
+    if (-not (Test-Path -LiteralPath $setupExe -PathType Leaf)) {
+        throw "Visual Studio Installer setup.exe was not found at $setupExe."
+    }
+
+    $installerArguments = @(
+        "modify",
+        "--installPath",
+        ('"{0}"' -f $vs2022InstallPath)
+    )
+    foreach ($componentId in $missingVs2022Components) {
+        $installerArguments += @("--add", $componentId)
+    }
+    $installerArguments += @("--includeRecommended", "--passive", "--wait", "--norestart")
+
+    Write-Host "The Visual Studio Installer will request elevation and add these components:" -ForegroundColor Yellow
+    $missingVs2022Components | ForEach-Object { Write-Host "  $_" }
+    try {
+        $installerProcess = Start-Process -FilePath $setupExe -ArgumentList $installerArguments -Verb RunAs -Wait -PassThru
+    }
+    catch {
+        throw "Could not start Visual Studio Installer. Run PowerShell as Administrator and retry. Details: $($_.Exception.Message)"
+    }
+
+    if ($installerProcess.ExitCode -notin @(0, 3010)) {
+        throw "Visual Studio Installer failed with exit code $($installerProcess.ExitCode)."
+    }
+
+    if ($installerProcess.ExitCode -eq 3010) {
+        throw "Visual Studio components were installed, but Windows requires a restart. Restart Windows, then rerun .\build.ps1."
+    }
+
+    $missingVs2022Components = @(Get-MissingVs2022Components)
+    if ($missingVs2022Components.Count -gt 0) {
+        throw ("Visual Studio Installer completed, but these components are still missing: " + ($missingVs2022Components -join ", "))
+    }
 }
 
 # node-gyp reads GYP_MSVS_VERSION when generating native addon projects.
@@ -179,16 +237,16 @@ Write-Host "Applying Voidpen identity and privacy defaults..."
 Invoke-Checked -FilePath $nodeExe -ArgumentList @((Join-Path $repoRoot "scripts\apply-branding.mjs"))
 
 Write-Host "Installing locked dependencies..."
-Invoke-Checked -FilePath $npmCmd -ArgumentList @("ci", "--no-audit", "--no-fund") -WorkingDirectory $sourceRoot
+Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "ci", "--no-audit", "--no-fund") -WorkingDirectory $sourceRoot
 
 Write-Host "Building embedded editor UI..."
-Invoke-Checked -FilePath $npmCmd -ArgumentList @("run", "buildreact") -WorkingDirectory $sourceRoot
+Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "run", "buildreact") -WorkingDirectory $sourceRoot
 
 Write-Host "Compiling Windows x64 editor..."
-Invoke-Checked -FilePath $npmCmd -ArgumentList @("run", "gulp", "--", "vscode-win32-x64") -WorkingDirectory $sourceRoot
+Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "run", "gulp", "--", "vscode-win32-x64") -WorkingDirectory $sourceRoot
 
 Write-Host "Packaging Windows user installer..."
-Invoke-Checked -FilePath $npmCmd -ArgumentList @("run", "gulp", "--", "vscode-win32-x64-user-setup") -WorkingDirectory $sourceRoot
+Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "run", "gulp", "--", "vscode-win32-x64-user-setup") -WorkingDirectory $sourceRoot
 
 $installerDirectory = Join-Path $sourceRoot ".build\win32-x64\user-setup"
 $installer = Get-ChildItem -Path $installerDirectory -Filter "*.exe" -File |
