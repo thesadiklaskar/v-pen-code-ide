@@ -22,7 +22,7 @@ You can also build from **Actions → Windows installer → Run workflow**. The 
 
 ## Brand assets
 
-The supplied 512x512 app mark is in `assets/brand.png`. The Windows ICO and installer artwork are generated from it by `scripts/prepare-brand-assets.ps1` during the build.
+Windows branding assets are generated locally by `scripts/prepare-brand-assets.ps1` from vector drawing primitives. The script creates the 512x512 PNG, multi-resolution ICO, and installer artwork before the branding step; no pre-existing PNG decoder is required.
 
 Change the display name, publisher, version, and optional internal extension registry in `brand.config.json`. The first release is `0.0.1` / `0001`.
 
