@@ -24,7 +24,7 @@ function Invoke-Checked {
     }
 }
 
-Write-Host "== Voidpen Windows x64 build ==" -ForegroundColor Cyan
+Write-Host "== V-Pen Windows x64 build ==" -ForegroundColor Cyan
 
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     throw "Git is required. Install Git for Windows and reopen PowerShell."
@@ -78,7 +78,7 @@ if (-not $nodeExe) {
         "NVM_HOME is not set."
     }
 
-    throw "Voidpen requires Node.js $expectedNode. The current PATH resolves to '$activeNodeVersion'. $nvmHint Install it with 'nvm install 20.18.2', then rerun this build. The build script can use the NVM installation directly even when the NVM symlink is not active."
+    throw "V-Pen requires Node.js $expectedNode. The current PATH resolves to '$activeNodeVersion'. $nvmHint Install it with 'nvm install 20.18.2', then rerun this build. The build script can use the NVM installation directly even when the NVM symlink is not active."
 }
 
 $npmCmd = Join-Path $nodeDirectory "npm.cmd"
@@ -228,6 +228,8 @@ Write-Host "Using Visual Studio 2022 (v143) from $vs2022InstallPath" -Foreground
 
 Write-Host "Initializing the pinned source tree..."
 Invoke-Checked -FilePath "git" -ArgumentList @("submodule", "update", "--init", "--recursive")
+# Discard generated patches from previous runs; all product changes are reapplied idempotently below.
+Invoke-Checked -FilePath "git" -ArgumentList @("-C", $sourceRoot, "reset", "--hard", "HEAD")
 
 if (-not (Test-Path (Join-Path $sourceRoot "package.json"))) {
     throw "The source submodule is missing. Re-clone with: git clone --recurse-submodules https://github.com/WorkRCS/Voidpen.git"
@@ -240,10 +242,10 @@ Write-Host "Validating branding patch script syntax..."
 $brandingScript = Join-Path (Join-Path $repoRoot "scripts") "apply-branding.mjs"
 Invoke-Checked -FilePath $nodeExe -ArgumentList @("--check", $brandingScript)
 
-Write-Host "Applying Voidpen identity and local-only privacy defaults..."
+Write-Host "Applying V-Pen identity and privacy defaults..."
 Invoke-Checked -FilePath $nodeExe -ArgumentList @($brandingScript)
 
-Write-Host "Verifying privacy and brand invariants..."
+Write-Host "Verifying V-Pen privacy and brand invariants..."
 $privacyVerifier = Join-Path (Join-Path $repoRoot "scripts") "verify-privacy-defaults.mjs"
 Invoke-Checked -FilePath $nodeExe -ArgumentList @("--check", $privacyVerifier)
 Invoke-Checked -FilePath $nodeExe -ArgumentList @($privacyVerifier)
