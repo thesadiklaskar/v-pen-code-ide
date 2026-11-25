@@ -104,6 +104,11 @@ try {
         [System.Drawing.Point]::new(256, 390)
     )
 
+    # Flush and release the drawing surface before encoding the bitmap.
+    $graphics.Flush()
+    $graphics.Dispose()
+    $graphics = $null
+
     # Always overwrite the old asset with a fresh, standard PNG emitted by GDI+.
     $canvas.Save($sourceImage, [System.Drawing.Imaging.ImageFormat]::Png)
 }
