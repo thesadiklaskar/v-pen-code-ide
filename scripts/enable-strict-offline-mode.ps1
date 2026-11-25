@@ -2,8 +2,8 @@
 #requires -RunAsAdministrator
 $ErrorActionPreference = "Stop"
 
-$ruleName = "Voidpen.StrictOffline.Outbound"
-$ruleGroup = "Voidpen Strict Offline Mode"
+$ruleName = "VPen.StrictOffline.Outbound"
+$ruleGroup = "V-Pen Strict Offline Mode"
 
 if (-not (Get-Command New-NetFirewallRule -ErrorAction SilentlyContinue)) {
     throw "Windows Defender Firewall PowerShell cmdlets are unavailable. Install or enable the NetSecurity module."
@@ -18,7 +18,7 @@ if ($disabledProfiles.Count -gt 0) {
 
 $existingRule = Get-NetFirewallRule -Name $ruleName -ErrorAction SilentlyContinue
 if (-not $existingRule) {
-    New-NetFirewallRule -Name $ruleName -DisplayName "Voidpen Strict Offline Mode - Block All Outbound" -Group $ruleGroup -Description "Blocks outbound network traffic for all programs on this Windows computer. Remove with scripts\disable-strict-offline-mode.ps1." -Direction Outbound -Action Block -Enabled True -Profile Any -Protocol Any -RemoteAddress Any | Out-Null
+    New-NetFirewallRule -Name $ruleName -DisplayName "V-Pen Strict Offline Mode - Block All Outbound" -Group $ruleGroup -Description "Blocks outbound network traffic for all programs on this Windows computer. Remove with scripts\disable-strict-offline-mode.ps1." -Direction Outbound -Action Block -Enabled True -Profile Any -Protocol Any -RemoteAddress Any | Out-Null
 }
 
 $rule = Get-NetFirewallRule -Name $ruleName -ErrorAction Stop
@@ -29,4 +29,4 @@ if ($rule.Enabled -ne "True" -or $rule.Direction -ne "Outbound" -or $rule.Action
 Write-Host "STRICT OFFLINE MODE ENABLED." -ForegroundColor Green
 Write-Host "All outbound network traffic from all programs on this Windows computer is blocked by this firewall rule."
 Write-Host "This is machine-wide, not Voidpen-only. Internet access, updates, Git, browsers, email, cloud drives, and other network apps will stop working."
-Write-Host "To reverse only the rule created by Voidpen, run scripts\disable-strict-offline-mode.ps1 as Administrator."
+Write-Host "To reverse only the rule created by V-Pen, run scripts\disable-strict-offline-mode.ps1 as Administrator."
