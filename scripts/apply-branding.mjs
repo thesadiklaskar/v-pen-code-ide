@@ -193,7 +193,7 @@ setup = replaceLine(setup, 'AppPublisher', publisher);
 setup = replaceLine(setup, 'AppPublisherURL', website);
 setup = replaceLine(setup, 'AppSupportURL', website);
 setup = replaceLine(setup, 'AppUpdatesURL', website);
-setup = setup.replaceAll("'; LicenseFile:", "'LicenseFile:");
+// Preserve the semicolon separator before the per-language LicenseFile parameter.
 setup = replaceLine(setup, 'OutputBaseFilename', `{#ApplicationName}-Setup-{#Version}-{#Arch}`);
 const smallImage = Array(7).fill('{#RepoDir}\\resources\\win32\\inno-brand.bmp').join(',');
 setup = setup.replace(/^WizardSmallImageFile=.*$/m, `WizardSmallImageFile="${smallImage}"`);
