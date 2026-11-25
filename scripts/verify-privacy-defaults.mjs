@@ -20,6 +20,10 @@ requireCheck(product.extensionsGallery?.serviceUrl === 'https://open-vsx.org/vsc
 requireCheck(product.extensionsGallery?.itemUrl === 'https://open-vsx.org/vscode/item', 'The Open VSX item URL is missing.');
 requireCheck(product.extensionsGallery?.resourceUrlTemplate?.includes('open-vsx.org/vscode/unpkg/'), 'The Open VSX resource URL is missing.');
 requireCheck(product.linkProtectionTrustedDomains?.includes('https://open-vsx.org'), 'Open VSX must be a trusted link domain.');
+requireCheck(product.licenseName === 'Proprietary Commercial Source-Available License', 'Product must expose the V-Pen source-available license name.');
+requireCheck(product.licenseFileName === 'LICENSE.rtf', 'Installer and About dialog must point to the V-Pen license document.');
+requireCheck(installerConfig.includes("'LicenseFile:") || installerConfig.includes("LicenseFile:"), 'The installer must display the license agreement page.');
+
 requireCheck(!product.extensionsGallery?.serviceUrl?.includes('marketplace.visualstudio.com'), 'Do not configure the Microsoft marketplace for a third-party fork.');
 
 const [
@@ -38,6 +42,9 @@ const [
   settings,
   welcome,
   welcomeCss,
+  workspaceTrust,
+  workspaceTrustTest,
+  installerConfig,
 ] = await Promise.all([
   read('src/vs/platform/telemetry/common/telemetryUtils.ts'),
   read('src/vs/platform/telemetry/common/telemetryService.ts'),
@@ -54,6 +61,9 @@ const [
   read('src/vs/workbench/contrib/void/browser/react/src/void-settings-tsx/Settings.tsx'),
   read('src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts'),
   read('src/vs/workbench/contrib/welcomeGettingStarted/browser/media/gettingStarted.css'),
+  read('src/vs/workbench/services/workspaces/common/workspaceTrust.ts'),
+  read('src/vs/workbench/services/workspaces/test/common/workspaceTrust.test.ts'),
+  read('build/win32/code.iss'),
 ]);
 
 requireCheck(/export function getTelemetryLevel\([^]*?return TelemetryLevel\.NONE;/.test(telemetryUtils), 'Telemetry gate must always return NONE.');
@@ -66,6 +76,14 @@ requireCheck(!aiDispatch.includes('localOnlyProviders'), 'The agentic AI provide
 requireCheck(!aiDispatch.includes('mcpTools: undefined'), 'MCP tool context must not be forcibly removed from AI requests.');
 requireCheck(!aiImplementation.includes('assertLoopbackEndpoint'), 'Cloud and custom AI provider endpoints must remain configurable.');
 requireCheck(!mcpChannel.includes('MCP servers and tools are disabled'), 'MCP server and tool execution must remain available.');
+requireCheck(aiDispatch.includes('mcpTools })'), 'Agentic AI requests must retain MCP tool context.');
+requireCheck(mcpChannel.includes("command === 'callTool'") && mcpChannel.includes('_refreshMCPServers'), 'MCP server discovery and tool calling must remain available.');
+requireCheck(/autoApprove: \{\}/.test(providerSettings), 'Built-in edit/terminal/MCP auto-approval must be off by default.');
+requireCheck(/autoAcceptLLMChanges: false/.test(providerSettings), 'AI-generated code changes must not auto-accept by default.');
+
+requireCheck(workspaceTrust.includes("return typeof enabled === 'boolean' ? enabled : true;"), 'Workspace Trust must fail closed for missing or non-boolean settings.');
+requireCheck(workspaceTrustTest.includes('workspace trust stays enabled when the setting value is missing or not a boolean'), 'Workspace Trust regression test is missing.');
+
 
 requireCheck(/'update\.mode': \{[^]*?default: 'none'/.test(updateConfig), 'Product automatic update checks must default off.');
 requireCheck(/'extensions\.autoUpdate': \{[^]*?default: false/.test(extensionConfig), 'Extension auto-update must default off.');
@@ -77,6 +95,10 @@ requireCheck(settings.includes('nonlocalProviderNames'), 'Cloud AI provider sett
 
 requireCheck(welcome.includes('Code. Build. Innovate.'), 'V-Pen Welcome tagline is missing.');
 requireCheck(welcomeCss.includes('V-Pen Welcome page branding:'), 'V-Pen Welcome page logo styling is missing.');
+
+const licenseRtfPath = path.join(source, 'LICENSE.rtf');
+const licenseRtf = await fs.readFile(licenseRtfPath, 'ascii');
+requireCheck(licenseRtf.startsWith('{\\\\rtf1\\\\ansi'), 'The installer license must be a valid RTF document.');
 
 const brand = await fs.readFile(brandPath);
 requireCheck(brand.length > 1024 && brand.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), 'assets/brand.png is not a valid PNG file.');
