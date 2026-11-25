@@ -81,6 +81,8 @@ Object.assign(product, {
   urlProtocol: applicationName,
   licenseName: 'Proprietary Commercial Source-Available License',
   licenseFileName: 'LICENSE.rtf',
+  licenseName: 'Proprietary Commercial Source-Available License',
+  licenseFileName: 'LICENSE.rtf',
   licenseUrl: 'https://github.com/WorkRCS/Voidpen/blob/main/LICENSE',
   serverLicenseUrl: 'https://github.com/WorkRCS/Voidpen/blob/main/LICENSE',
   reportIssueUrl: `${website}/issues/new`,
