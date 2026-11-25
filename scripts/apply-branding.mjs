@@ -310,6 +310,29 @@ await patchVisibleCopy('src/vs/workbench/contrib/void/browser/toolsService.ts', 
   ['automatically killed by Void after', `automatically killed by ${displayName} after`]
 ]);
 
+await patchVisibleCopy('src/vs/workbench/contrib/void/browser/editCodeService.ts', [
+  ['Void Agent', `${displayName} Agent`],
+  ['Void 1', `${displayName} 1`],
+  ['Void: diff.type not recognized on: ', `${displayName}: diff.type not recognized on: `],
+  ['Void: We ran Fast Apply, but the LLM didn\'t output any changes.', `${displayName}: We ran Fast Apply, but the LLM didn't output any changes.`],
+  ['Void error: ', `${displayName} error: `]
+]);
+
+await patchVisibleCopy('src/vs/workbench/contrib/void/browser/extensionTransferTypes.ts', [
+  [\"'VS Code'\", \"'Standard editor'\"]
+]);
+
+await patchVisibleCopy('src/vs/workbench/contrib/void/browser/extensionTransferService.ts', [
+  [\"'VS Code'\", \"'Standard editor'\"],
+  [\"'Void'\", `'${displayName}'`],
+  [\"'.void-editor'\", `'.${applicationName}'`]
+]);
+
+await patchVisibleCopy('src/vs/workbench/contrib/void/browser/react/src/void-settings-tsx/Settings.tsx', [
+  [\"'VS Code'\", \"'Standard editor'\"],
+  ['fromEditor="VS Code"', 'fromEditor="Standard editor"']
+]);
+
 await patchVisibleCopy('src/vs/workbench/contrib/void/browser/sidebarPane.ts', [
   ['Open Void Sidebar', `Open ${displayName} Sidebar`]
 ]);
