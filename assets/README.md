@@ -1,12 +1,10 @@
 # Application artwork
 
-The Windows branding assets are generated locally during the build by
-`scripts/prepare-brand-assets.ps1`. The script draws the Voidpen mark from
-vector primitives and creates:
+`brand.png` is the supplied Voidpen application artwork. The build reads it as-is and does not redraw, recolor, crop, or overwrite it.
 
-- `brand.png`: a fresh 512x512 PNG used by the branding step
-- `brand.ico`: a multi-resolution Windows application icon
-- `upstream/void/resources/win32/inno-brand.bmp`: installer wizard artwork
+During the Windows build, `scripts/prepare-brand-assets.ps1` creates:
 
-These generated files are ignored by Git. The build does not need to decode
-or trust a checked-in raster image.
+- `brand.ico`: a multi-resolution Windows application icon generated from the supplied artwork
+- `upstream/void/resources/win32/inno-brand.bmp`: installer wizard artwork generated from the same image
+
+The branding step updates the application icon resources only. It leaves the upstream welcome artwork and other in-app images unchanged. The generated `brand.ico` remains ignored by Git; `brand.png` is tracked as the source artwork.
