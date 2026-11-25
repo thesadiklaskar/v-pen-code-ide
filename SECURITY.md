@@ -15,6 +15,7 @@ V-Pen is a configurable development tool, not a certified security boundary. It 
 - A regression test covers malformed grouped Workspace Trust settings.
 - Agentic AI providers, MCP support, and built-in tools remain available. File-edit, terminal, and MCP auto-approval are off by default. AI-generated changes are not auto-accepted by default.
 - Provider settings and API credentials are encrypted through the platform credential-storage service.
+- Material Icon Theme is bundled as a built-in MIT-licensed extension with local SVG assets and is the default file/folder icon theme; rendering those icons does not require a marketplace request.
 
 ### Workspace Trust security fix
 

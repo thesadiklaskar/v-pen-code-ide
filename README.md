@@ -12,6 +12,8 @@ V-Pen is based on the open-source **Code - OSS / Visual Studio Code editor platf
 
 Extension discovery and package delivery are configured for **Open VSX**. This distribution does not use the Microsoft Visual Studio Marketplace.
 
+Material Icon Theme is bundled from its upstream MIT-licensed source and uses local packaged SVG assets. Known file names, extensions, language IDs, and folder names receive their mapped icons; unknown or unrecognised items use the generic fallback. The theme does not inspect arbitrary file contents to guess an icon.
+
 The distribution preserves the applicable upstream and third-party license files and copyright notices. The proprietary V-Pen license applies only to original V-Pen-authored materials; it does not replace the licenses of the editor foundation, libraries, native modules, or other third-party components.
 
 ## What V-Pen includes
@@ -23,6 +25,7 @@ The distribution preserves the applicable upstream and third-party license files
 - Multi-folder workspaces, themes, keybindings, settings, and extension-based language support.
 - Extension discovery through Open VSX and installation from reviewed local VSIX packages.
 - Workspace Trust and Restricted Mode for folders that have not been explicitly trusted.
+- Built-in Material Icon Theme is selected by default, with bundled file, folder, language, framework, database, and configuration icons; no separate icon extension download is required.
 
 ### Integrated AI coding
 
