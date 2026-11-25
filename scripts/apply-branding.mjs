@@ -56,9 +56,9 @@ const packagePath = path.join(source, 'package.json');
 const lockPath = path.join(source, 'package-lock.json');
 const product = JSON.parse(await fs.readFile(productPath, 'utf8'));
 const applicationName = slug;
-const shellName = displayName.length > 1
-  ? `${displayName[0]}&${displayName.slice(1)}`
-  : displayName;
+const shellName = displayName === 'V-Pen'
+  ? 'V-&Pen'
+  : (displayName.length > 1 ? `${displayName[0]}&${displayName.slice(1)}` : displayName);
 
 Object.assign(product, {
   nameShort: displayName,
