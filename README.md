@@ -16,7 +16,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 The installer is copied to:
 
-`dist\Voidpen-Setup-0.0.1-x64.exe`
+`dist\voidpen-Setup-0.0.1-x64.exe`
 
 You can also build from **Actions → Windows installer → Run workflow**. The workflow uploads the setup executable as an artifact.
 
@@ -24,13 +24,13 @@ You can also build from **Actions → Windows installer → Run workflow**. The 
 
 The supplied 512x512 app mark is in `assets/brand.png`. The Windows ICO and installer artwork are generated from it by `scripts/prepare-brand-assets.ps1` during the build.
 
-Change the display name, publisher, version, and extension registry in `brand.config.json`. The first release is `0.0.1` / `0001`.
+Change the display name, publisher, version, and optional internal extension registry in `brand.config.json`. The first release is `0.0.1` / `0001`.
 
 ## Privacy defaults
 
-The build disables product telemetry, crash reporting, experiment traffic, background update checks, and the upstream editor's metrics/update clients. Extension discovery uses Open VSX rather than the Microsoft extension marketplace. Extension browsing and installation still require network access; installed extensions and configured remote AI providers can make their own network requests.
+Product telemetry, crash reporting, product analytics, automatic update checks, and public extension marketplace access are disabled in the default build. Extensions remain supported and can be installed from approved local `.vsix` packages. A private, organisation-managed extension registry can be configured when required.
 
-For sensitive work, use only reviewed extensions and local model endpoints, and apply your organisation's outbound network allowlist or an offline/isolated workstation policy. See [SECURITY.md](SECURITY.md) and [PRIVACY.md](PRIVACY.md).
+Installed extensions and configured remote AI providers can still make their own network requests. For sensitive work, use reviewed extensions and local model endpoints, and apply your organisation's outbound network allowlist or offline workstation policy. See [SECURITY.md](SECURITY.md) and [PRIVACY.md](PRIVACY.md).
 
 ## Source notices
 
