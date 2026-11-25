@@ -24,6 +24,7 @@ requireCheck(product.licenseName === 'Proprietary Commercial Source-Available Li
 requireCheck(product.licenseFileName === 'LICENSE.rtf', 'Installer and About dialog must point to the V-Pen license document.');
 requireCheck(installerConfig.includes("'LicenseFile:") || installerConfig.includes("LicenseFile:"), 'The installer must display the license agreement page.');
 
+
 requireCheck(!product.extensionsGallery?.serviceUrl?.includes('marketplace.visualstudio.com'), 'Do not configure the Microsoft marketplace for a third-party fork.');
 
 const [
@@ -45,6 +46,7 @@ const [
   workspaceTrust,
   workspaceTrustTest,
   installerConfig,
+  encryptionMain,
 ] = await Promise.all([
   read('src/vs/platform/telemetry/common/telemetryUtils.ts'),
   read('src/vs/platform/telemetry/common/telemetryService.ts'),
@@ -64,6 +66,7 @@ const [
   read('src/vs/workbench/services/workspaces/common/workspaceTrust.ts'),
   read('src/vs/workbench/services/workspaces/test/common/workspaceTrust.test.ts'),
   read('build/win32/code.iss'),
+  read('src/vs/platform/encryption/electron-main/encryptionMainService.ts'),
 ]);
 
 requireCheck(/export function getTelemetryLevel\([^]*?return TelemetryLevel\.NONE;/.test(telemetryUtils), 'Telemetry gate must always return NONE.');
@@ -83,6 +86,12 @@ requireCheck(/autoAcceptLLMChanges: false/.test(providerSettings), 'AI-generated
 
 requireCheck(workspaceTrust.includes("return typeof enabled === 'boolean' ? enabled : true;"), 'Workspace Trust must fail closed for missing or non-boolean settings.');
 requireCheck(workspaceTrustTest.includes('workspace trust stays enabled when the setting value is missing or not a boolean'), 'Workspace Trust regression test is missing.');
+requireCheck(encryptionMain.includes('private async assertSecureStorageAvailable()'), 'Encrypted provider credentials must require a verified OS keyring.');
+requireCheck((encryptionMain.match(/await this\.assertSecureStorageAvailable\(\)/g) ?? []).length >= 2, 'Credential encryption and decryption must both require secure storage.');
+requireCheck(encryptionMain.includes('KnownStorageProvider.kwallet6') && encryptionMain.includes('KnownStorageProvider.gnomeLibsecret'), 'Linux must allow only supported OS keyring backends.');
+requireCheck(!encryptionMain.includes('setUsePlainTextEncryption(true)'), 'Linux must not force basic/plain-text credential storage.');
+requireCheck(encryptionMain.includes('Plain-text credential storage is disabled'), 'Plain-text credential storage must be explicitly blocked.');
+
 
 
 requireCheck(/'update\.mode': \{[^]*?default: 'none'/.test(updateConfig), 'Product automatic update checks must default off.');
@@ -99,6 +108,17 @@ requireCheck(welcomeCss.includes('V-Pen Welcome page branding:'), 'V-Pen Welcome
 const licenseRtfPath = path.join(source, 'LICENSE.rtf');
 const licenseRtf = await fs.readFile(licenseRtfPath, 'ascii');
 requireCheck(licenseRtf.startsWith('{' + String.fromCharCode(92) + 'rtf1' + String.fromCharCode(92) + 'ansi'), 'The installer license must be a valid RTF document.');
+
+
+const firstPartyLicense = await fs.readFile(path.join(root, 'LICENSE'), 'utf8');
+requireCheck(firstPartyLicense.includes('V-PEN PROPRIETARY COMMERCIAL SOURCE-AVAILABLE LICENSE'), 'The first-party commercial source-available license is missing.');
+requireCheck(firstPartyLicense.includes('Third-party components are not relicensed'), 'The first-party license must preserve independent third-party component licenses.');
+const firewallEnable = await fs.readFile(path.join(root, 'scripts', 'enable-vpen-firewall.ps1'), 'utf8');
+const firewallDisable = await fs.readFile(path.join(root, 'scripts', 'disable-vpen-firewall.ps1'), 'utf8');
+requireCheck(firewallEnable.includes('V-Pen Application Firewall') && firewallEnable.includes('New-NetFirewallRule'), 'The per-application Windows firewall setup is missing.');
+requireCheck(firewallEnable.includes('127.0.0.0') && firewallEnable.includes('::2-'), 'The application firewall must exclude IPv4/IPv6 loopback destinations.');
+requireCheck(firewallEnable.includes('AdditionalExecutablePath'), 'The application firewall must document coverage for dedicated external runtimes.');
+requireCheck(firewallDisable.includes('VPen.AppEgress.') && firewallDisable.includes('Remove-NetFirewallRule'), 'The per-application firewall must have a reversible cleanup script.');
 
 const brand = await fs.readFile(brandPath);
 requireCheck(brand.length > 1024 && brand.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), 'assets/brand.png is not a valid PNG file.');
