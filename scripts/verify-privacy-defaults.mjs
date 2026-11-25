@@ -19,6 +19,17 @@ requireCheck(JSON.stringify(rootMarkdownFiles) === JSON.stringify(['PRIVACY.md',
 const firstPartyDocs = await Promise.all(['README.md', 'SECURITY.md', 'PRIVACY.md', 'LICENSE'].map(name => fs.readFile(path.join(root, name), 'utf8')));
 requireCheck(!firstPartyDocs.join('\\n').toLowerCase().includes('git clone'), 'First-party product documents must not expose repository cloning instructions.');
 
+const requiredUpstreamLegalFiles = ['LICENSE.txt', 'LICENSE-VS-Code.txt', 'ThirdPartyNotices.txt'];
+for (const legalFile of requiredUpstreamLegalFiles) {
+  const legalPath = path.join(source, legalFile);
+  try {
+    const legalStat = await fs.stat(legalPath);
+    requireCheck(legalStat.isFile() && legalStat.size > 0, 'Required upstream legal material must be preserved: ' + legalFile);
+  } catch {
+    requireCheck(false, 'Required upstream legal material is missing: ' + legalFile);
+  }
+}
+
 const product = JSON.parse(await read('product.json'));
 requireCheck(product.enableTelemetry === false, 'Product telemetry must be disabled.');
 requireCheck(product.enabledTelemetryLevels?.error === false, 'Error/crash telemetry must be disabled.');
