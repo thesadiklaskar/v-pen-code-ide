@@ -1,4 +1,5 @@
 # Locally generated Windows branding and build output
+/assets/brand.png
 /assets/brand.ico
 /dist/
 
