@@ -148,6 +148,9 @@ requireCheck(firewallDisable.includes('VPen.AppEgress.') && firewallDisable.incl
 
 const brand = await fs.readFile(brandPath);
 requireCheck(brand.length > 1024 && brand.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), 'assets/brand.png is not a valid PNG file.');
+const welcomeLogoDataUri = 'data:image/png;base64,' + brand.toString('base64');
+requireCheck(welcome.includes(`src: '${welcomeLogoDataUri}'`) && welcome.includes('img.vpen-welcome-brand-logo'), 'Welcome page header must embed and display the exact supplied V-Pen artwork.');
+requireCheck(welcomeCss.includes('.header > img.vpen-welcome-brand-logo'), 'Welcome page must style the explicit V-Pen brand image, not an upstream product icon.');
 const logoFiles = [
   'src/vs/workbench/browser/media/void-icon-sm.png',
   'resources/win32/logo_cube_noshadow.png',
