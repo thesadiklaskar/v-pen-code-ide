@@ -178,7 +178,7 @@ const escapeRtfText = value => value
   .map(line => (line.endsWith(String.fromCharCode(13)) ? line.slice(0, -1) : line) + rtfSlash + 'par')
   .join(String.fromCharCode(10));
 const licenseRtf = [
-  rtfSlash + 'rtf1' + rtfSlash + 'ansi' + rtfSlash + 'deff0',
+  '{' + rtfSlash + 'rtf1' + rtfSlash + 'ansi' + rtfSlash + 'deff0',
   '{' + rtfSlash + 'fonttbl{' + rtfSlash + 'f0' + rtfSlash + 'fswiss Arial;}}',
   rtfSlash + 'viewkind4' + rtfSlash + 'uc1' + rtfSlash + 'f0' + rtfSlash + 'fs20',
   escapeRtfText(firstPartyLicense),
