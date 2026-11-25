@@ -5,6 +5,9 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = path.join(root, 'upstream', 'void');
 const brandPath = path.join(root, 'assets', 'brand.png');
+const brandConfig = JSON.parse(await fs.readFile(path.join(root, 'brand.config.json'), 'utf8'));
+const expectedDisplayName = brandConfig.displayName;
+const expectedSlug = brandConfig.slug;
 const failures = [];
 
 const read = relativePath => fs.readFile(path.join(source, relativePath), 'utf8');
@@ -84,9 +87,29 @@ const [
   read('src/vs/workbench/services/workspaces/test/common/workspaceTrust.test.ts'),
   read('build/win32/code.iss'),
   read('src/vs/platform/encryption/electron-main/encryptionMainService.ts'),
+  read('src/vs/workbench/browser/parts/editor/media/editorgroupview.css'),
+  read('resources/linux/code.desktop'),
+  read('resources/linux/code-url-handler.desktop'),
+  read('scripts/appimage/void.desktop'),
+  read('scripts/appimage/void-url-handler.desktop'),
+  read('scripts/appimage/create_appimage.sh'),
+  read('scripts/appimage/create-appimage-old.sh'),
+  read('resources/server/manifest.json'),
 ]);
 
 requireCheck(installerConfig.includes("'; LicenseFile:") && installerConfig.includes('RootLicenseFileName'), 'The installer must attach the V-Pen license agreement as a valid per-language LicenseFile parameter.');
+
+requireCheck(product.nameShort === expectedDisplayName && product.nameLong === expectedDisplayName && product.applicationName === expectedSlug, 'All platform product identity fields must use the configured V-Pen brand.');
+requireCheck(editorGroupCss.includes("url('./void_cube_noshadow.png')"), 'The empty-editor watermark must retain the branded asset path that is replaced by V-Pen artwork.');
+requireCheck(!linuxDesktop.includes('Code Editing. Redefined.') && !linuxDesktop.includes('Keywords=vscode;'), 'Linux desktop launcher must not retain generic upstream product branding.');
+requireCheck(!linuxUrlDesktop.includes('Code Editing. Redefined.') && !linuxUrlDesktop.includes('Keywords=vscode;'), 'Linux URL handler launcher must not retain generic upstream product branding.');
+requireCheck(appImageDesktop.includes(`Name=${expectedDisplayName}`) && !appImageDesktop.includes('Name=Void'), 'AppImage desktop launcher must use the V-Pen product name.');
+requireCheck(appImageUrlDesktop.includes(`Name=${expectedDisplayName} - URL Handler`) && !appImageUrlDesktop.includes('Name=Void'), 'AppImage URL handler must use the V-Pen product name.');
+requireCheck(appImageScript.includes(`Name=${expectedDisplayName}`) && !appImageScript.includes('Name=Void') && !appImageScript.includes('StartupWMClass=Void'), 'AppImage generator must not emit the previous product name.');
+requireCheck(appImageScript.includes(`x-scheme-handler/${expectedSlug}`) && appImageScript.includes(`application/x-${expectedSlug}-workspace`), 'AppImage URL and workspace associations must match the V-Pen protocol.');
+requireCheck(oldAppImageScript.includes(`Name=${expectedDisplayName}`) && !oldAppImageScript.includes('Name=$APP_NAME'), 'The legacy AppImage generator must not emit its upstream product name.');
+const serverWebManifest = JSON.parse(serverManifest);
+requireCheck(serverWebManifest.name === expectedDisplayName && serverWebManifest.short_name === expectedDisplayName, 'Web/server app manifest must use the V-Pen product name.');
 
 requireCheck(/export function getTelemetryLevel\([^]*?return TelemetryLevel\.NONE;/.test(telemetryUtils), 'Telemetry gate must always return NONE.');
 requireCheck(!metricsService.includes('posthog-node') && !metricsService.includes('client.capture('), 'Product analytics service must be a no-op.');
@@ -168,6 +191,20 @@ for (const relativePath of logoFiles) {
   const asset = await fs.readFile(path.join(source, relativePath));
   requireCheck(asset.equals(brand), 'Product logo does not match assets/brand.png: ' + relativePath);
 }
+const brandIco = await fs.readFile(path.join(root, 'assets', 'brand.ico'));
+const serverFavicon = await fs.readFile(path.join(source, 'resources', 'server', 'favicon.ico'));
+requireCheck(serverFavicon.equals(brandIco), 'Web/server favicon must use the generated V-Pen application icon.');
+const appImagePng = await fs.readFile(path.join(source, 'scripts', 'appimage', 'void.png'));
+const serverPng192 = await fs.readFile(path.join(source, 'resources', 'server', 'code-192.png'));
+const serverPng512 = await fs.readFile(path.join(source, 'resources', 'server', 'code-512.png'));
+const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const hasPngSize = (buffer, width, height) => buffer.length > 24 && buffer.subarray(0, 8).equals(pngSignature) && buffer.readUInt32BE(16) === width && buffer.readUInt32BE(20) === height;
+requireCheck(hasPngSize(appImagePng, 512, 512), 'AppImage icon must be a 512x512 V-Pen PNG.');
+requireCheck(hasPngSize(serverPng192, 192, 192), 'Web/server 192px icon must be generated from V-Pen artwork.');
+requireCheck(hasPngSize(serverPng512, 512, 512), 'Web/server 512px icon must be generated from V-Pen artwork.');
+const darwinIcon = await fs.readFile(path.join(source, 'resources', 'darwin', 'code.icns'));
+requireCheck(darwinIcon.length > 1024 && darwinIcon.subarray(0, 4).toString('ascii') === 'icns' && darwinIcon.readUInt32BE(4) === darwinIcon.length, 'macOS application icon must be a valid generated ICNS container.');
+
 const workbenchSvg = await read('src/vs/workbench/browser/media/code-icon.svg');
 requireCheck(workbenchSvg.includes('data:image/png;base64,' + brand.toString('base64')), 'Workbench product mark does not embed the supplied artwork.');
 const feedbackMatch = telemetryService.match(/'telemetry\.feedback\.enabled': \{[^]*?default: (true|false)/);
