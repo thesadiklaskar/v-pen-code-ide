@@ -1,10 +1,10 @@
 # Application artwork
 
-`brand.png` is the supplied Voidpen application artwork. The build reads it as-is and does not redraw, recolor, crop, or overwrite it.
+brand.png is the supplied V-Pen application artwork. The build reads it without redrawing, recoloring, or overwriting the source image.
 
-During the Windows build, `scripts/prepare-brand-assets.ps1` creates:
+During the build, scripts/prepare-brand-assets.ps1 generates:
 
-- `brand.ico`: a multi-resolution Windows application icon generated from the supplied artwork
-- `upstream/void/resources/win32/inno-brand.bmp`: installer wizard artwork generated from the same image
+- brand.ico: a multi-resolution Windows application icon
+- upstream/void/resources/win32/inno-brand.bmp: installer wizard artwork
 
-The branding step updates the application icon resources only. It leaves the upstream welcome artwork and other in-app images unchanged. The generated `brand.ico` remains ignored by Git; `brand.png` is tracked as the source artwork.
+The branding step applies the supplied artwork to the application and product logo resources and the Welcome page. Generic language/file icons, debugger glyphs, and the editor layout are left unchanged. The generated brand.ico remains ignored by Git; brand.png is the tracked source artwork.
