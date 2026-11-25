@@ -82,7 +82,7 @@ Object.assign(product, {
   licenseUrl: 'https://github.com/WorkRCS/Voidpen/blob/main/THIRD_PARTY_NOTICES.md',
   serverLicenseUrl: 'https://github.com/WorkRCS/Voidpen/blob/main/THIRD_PARTY_NOTICES.md',
   reportIssueUrl: `${website}/issues/new`,
-  linkProtectionTrustedDomains: [website, 'https://github.com/WorkRCS/Voidpen', 'https://open-vsx.org'],
+  linkProtectionTrustedDomains: [website, 'https://github.com/WorkRCS/Voidpen'],
   enableTelemetry: false,
   enabledTelemetryLevels: { error: false, usage: false },
   removeTelemetryMachineId: true,
@@ -96,6 +96,19 @@ Object.assign(product, {
     nlsBaseUrl: ''
   }
 });
+
+if (config.extensionsGallery?.serviceUrl) {
+  const gallery = config.extensionsGallery;
+  for (const key of ['serviceUrl', 'itemUrl', 'extensionUrlTemplate', 'resourceUrlTemplate']) {
+    if (typeof gallery[key] !== 'string' || gallery[key].length === 0) {
+      throw new Error(`brand.config.json: extensionsGallery.${key} is required when an extension registry is configured.`);
+    }
+  }
+  product.extensionsGallery = gallery;
+} else {
+  // No public extension marketplace is configured in the isolated default build.
+  delete product.extensionsGallery;
+}
 
 // Use independent installer identities so this app does not collide with Void.
 product.win32x64AppId = '{{A7B1A9A1-0D9C-4D2E-9A54-0E4B8F6A1101}';
@@ -248,7 +261,7 @@ let extensionsConfig = await fs.readFile(extensionsConfigPath, 'utf8');
 extensionsConfig = extensionsConfig.replace(/'extensions\.autoUpdate': \{([\s\S]*?)default: true/, "'extensions.autoUpdate': {$1default: false");
 extensionsConfig = extensionsConfig.replace(/'extensions\.autoCheckUpdates': \{([\s\S]*?)default: true/, "'extensions.autoCheckUpdates': {$1default: false");
 extensionsConfig = extensionsConfig.replace(/'extensions\.ignoreRecommendations': \{([\s\S]*?)default: false/, "'extensions.ignoreRecommendations': {$1default: true");
-extensionsConfig = extensionsConfig.replaceAll('Microsoft online service', 'Open VSX registry');
+extensionsConfig = extensionsConfig.replaceAll('Microsoft online service', 'configured extension registry');
 extensionsConfig = extensionsConfig.replaceAll('VS Code', displayName);
 await fs.writeFile(extensionsConfigPath, extensionsConfig);
 
