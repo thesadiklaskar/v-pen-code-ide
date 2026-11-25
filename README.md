@@ -1,6 +1,6 @@
 # Voidpen
 
-Voidpen is a Windows-first, VS Code-style desktop programming environment. The editor layout, keyboard workflow, terminal, debugger, language services, and extension host remain close to the established desktop-editor experience.
+Voidpen is a Windows-first desktop programming environment for software development, engineering, and scientific work. It retains a professional editor layout, keyboard workflow, terminal, debugger, language services, and extension host.
 
 ## Build a Windows installer
 
