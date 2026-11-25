@@ -82,7 +82,19 @@ Object.assign(product, {
   licenseUrl: 'https://github.com/WorkRCS/Voidpen/blob/main/THIRD_PARTY_NOTICES.md',
   serverLicenseUrl: 'https://github.com/WorkRCS/Voidpen/blob/main/THIRD_PARTY_NOTICES.md',
   reportIssueUrl: `${website}/issues/new`,
-  linkProtectionTrustedDomains: [website, 'https://github.com/WorkRCS/Voidpen']
+  linkProtectionTrustedDomains: [website, 'https://github.com/WorkRCS/Voidpen', 'https://open-vsx.org'],
+  enableTelemetry: false,
+  enabledTelemetryLevels: { error: false, usage: false },
+  removeTelemetryMachineId: true,
+  showTelemetryOptOut: false,
+  extensionsGallery: config.extensionsGallery ?? {
+    serviceUrl: 'https://open-vsx.org/vscode/gallery',
+    itemUrl: 'https://open-vsx.org/vscode/item',
+    controlUrl: '',
+    extensionUrlTemplate: 'https://open-vsx.org/vscode/gallery/{publisher}/{name}/latest',
+    resourceUrlTemplate: 'https://open-vsx.org/vscode/unpkg/{publisher}/{name}/{version}/{path}',
+    nlsBaseUrl: ''
+  }
 });
 
 // Use independent installer identities so this app does not collide with Void.
@@ -111,6 +123,7 @@ await fs.writeFile(lockPath, `${JSON.stringify(lock, null, 2)}\n`);
 
 const winResources = path.join(source, 'resources', 'win32');
 await fs.copyFile(iconPath, path.join(winResources, 'code.ico'));
+await fs.copyFile(iconPath, path.join(winResources, 'default.ico'));
 for (const filename of ['code_70x70.png', 'code_150x150.png', 'logo_cube_noshadow.png']) {
   await fs.copyFile(pngPath, path.join(winResources, filename));
 }
@@ -148,6 +161,81 @@ let gulpSource = await fs.readFile(gulpPath, 'utf8');
 gulpSource = gulpSource.replaceAll("'Microsoft Corporation'", JSON.stringify(publisher));
 gulpSource = gulpSource.replaceAll("'Copyright (C) 2022 Microsoft. All rights reserved'", JSON.stringify(`Copyright (C) ${new Date().getFullYear()} ${publisher}. All rights reserved`));
 await fs.writeFile(gulpPath, gulpSource);
+
+// Privacy hardening: remove all app-owned outbound metrics and update checks.
+const metricsMainPath = path.join(source, 'src/vs/workbench/contrib/void/electron-main/metricsMainService.ts');
+const metricsHeader = (await fs.readFile(metricsMainPath, 'utf8')).split('*/')[0] + '*/\\n\\n';
+await fs.writeFile(metricsMainPath, metricsHeader + `import { Disposable } from '../../../../base/common/lifecycle.js';
+import { IMetricsService } from '../common/metricsService.js';
+
+export class MetricsMainService extends Disposable implements IMetricsService {
+  readonly _serviceBrand: undefined;
+
+  capture(_event: string, _params: Record<string, any>): void {
+    // Intentionally disabled: product analytics are not collected or transmitted.
+  }
+
+  setOptOut(_value: boolean): void {
+    // Analytics are permanently disabled in this distribution.
+  }
+
+  async getDebuggingProperties(): Promise<object> {
+    return { telemetry: 'disabled' };
+  }
+}
+`);
+
+const updateMainPath = path.join(source, 'src/vs/workbench/contrib/void/electron-main/voidUpdateMainService.ts');
+const updateHeader = (await fs.readFile(updateMainPath, 'utf8')).split('*/')[0] + '*/\\n\\n';
+await fs.writeFile(updateMainPath, updateHeader + `import { Disposable } from '../../../../base/common/lifecycle.js';
+import { IVoidUpdateService } from '../common/voidUpdateService.js';
+import { VoidCheckUpdateRespose } from '../common/voidUpdateServiceTypes.js';
+
+export class VoidMainUpdateService extends Disposable implements IVoidUpdateService {
+  readonly _serviceBrand: undefined;
+
+  async check(_explicit: boolean): Promise<VoidCheckUpdateRespose> {
+    // Updates are performed only by the user from a separately verified installer.
+    return { message: null };
+  }
+}
+`);
+
+const contributionPath = path.join(source, 'src/vs/workbench/contrib/void/browser/void.contribution.ts');
+let contribution = await fs.readFile(contributionPath, 'utf8');
+contribution = contribution.replace(/^import '\.\/metricsPollService\.js';?\\r?\\n/gm, '');
+contribution = contribution.replace(/^import '\.\/voidUpdateActions\.js';?\\r?\\n/gm, '');
+await fs.writeFile(contributionPath, contribution);
+
+const telemetryPath = path.join(source, 'src/vs/platform/telemetry/common/telemetryUtils.ts');
+let telemetry = await fs.readFile(telemetryPath, 'utf8');
+telemetry = telemetry.replace(
+  /export function getTelemetryLevel\\(configurationService: IConfigurationService\\): TelemetryLevel \\{[\\s\\S]*?\\n\\}/,
+  `export function getTelemetryLevel(_configurationService: IConfigurationService): TelemetryLevel {
+  // Product builds are locked to zero telemetry, including crash and error reporting.
+  return TelemetryLevel.NONE;
+}`
+);
+await fs.writeFile(telemetryPath, telemetry);
+
+// Keep offline-safe defaults while preserving explicit, user-initiated extension installs.
+const updateConfigPath = path.join(source, 'src/vs/platform/update/common/update.config.contribution.ts');
+let updateConfig = await fs.readFile(updateConfigPath, 'utf8');
+updateConfig = updateConfig.replace(/'update\\.mode': \\{([\\s\\S]*?)default: 'default'/, "'update.mode': {$1default: 'none'");
+updateConfig = updateConfig.replace(/'update\\.enableWindowsBackgroundUpdates': \\{([\\s\\S]*?)default: true/, "'update.enableWindowsBackgroundUpdates': {$1default: false");
+updateConfig = updateConfig.replace(/'update\\.showReleaseNotes': \\{([\\s\\S]*?)default: true/, "'update.showReleaseNotes': {$1default: false");
+updateConfig = updateConfig.replaceAll('Microsoft online service', 'configured update service');
+updateConfig = updateConfig.replaceAll('VS Code', displayName);
+await fs.writeFile(updateConfigPath, updateConfig);
+
+const extensionsConfigPath = path.join(source, 'src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts');
+let extensionsConfig = await fs.readFile(extensionsConfigPath, 'utf8');
+extensionsConfig = extensionsConfig.replace(/'extensions\\.autoUpdate': \\{([\\s\\S]*?)default: true/, "'extensions.autoUpdate': {$1default: false");
+extensionsConfig = extensionsConfig.replace(/'extensions\\.autoCheckUpdates': \\{([\\s\\S]*?)default: true/, "'extensions.autoCheckUpdates': {$1default: false");
+extensionsConfig = extensionsConfig.replace(/'extensions\\.ignoreRecommendations': \\{([\\s\\S]*?)default: false/, "'extensions.ignoreRecommendations': {$1default: true");
+extensionsConfig = extensionsConfig.replaceAll('Microsoft online service', 'Open VSX registry');
+extensionsConfig = extensionsConfig.replaceAll('VS Code', displayName);
+await fs.writeFile(extensionsConfigPath, extensionsConfig);
 
 // Replace only visible brand copy; internal Void-prefixed implementation identifiers stay intact.
 const patchVisibleCopy = async (relativePath, replacements) => {
