@@ -12,6 +12,13 @@ const requireCheck = (condition, message) => {
   if (!condition) failures.push(message);
 };
 
+
+const rootEntries = await fs.readdir(root, { withFileTypes: true });
+const rootMarkdownFiles = rootEntries.filter(entry => entry.isFile() && entry.name.toLowerCase().endsWith('.md')).map(entry => entry.name).sort();
+requireCheck(JSON.stringify(rootMarkdownFiles) === JSON.stringify(['PRIVACY.md', 'README.md', 'SECURITY.md']), 'The repository root must contain only README.md, SECURITY.md, and PRIVACY.md as Markdown documents; LICENSE is the separate legal file.');
+const firstPartyDocs = await Promise.all(['README.md', 'SECURITY.md', 'PRIVACY.md', 'LICENSE'].map(name => fs.readFile(path.join(root, name), 'utf8')));
+requireCheck(!firstPartyDocs.join('\\n').toLowerCase().includes('git clone'), 'First-party product documents must not expose repository cloning instructions.');
+
 const product = JSON.parse(await read('product.json'));
 requireCheck(product.enableTelemetry === false, 'Product telemetry must be disabled.');
 requireCheck(product.enabledTelemetryLevels?.error === false, 'Error/crash telemetry must be disabled.');
