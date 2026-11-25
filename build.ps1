@@ -149,59 +149,71 @@ if ([Version]$localNodeGypPackage.version -lt [Version]"12.1.0") {
 
 Write-Host "Using isolated npm $($localNpmPackage.version) with node-gyp $($localNodeGypPackage.version)" -ForegroundColor Green
 
-# node-gyp native modules in this source tree are built with Spectre mitigation
-# enabled. Microsoft's Windows build guidance requires the matching MSVC
-# Spectre runtime, ATL, and MFC components for the selected toolset.
+# The pinned upstream Void source officially targets Visual Studio 2022 on Windows.
+# Its preinstall check only recognises VS 2022/2019/2017; force node-gyp to the
+# recommended v143 toolset instead of auto-selecting VS 2026 v145.
 $vswherePath = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
 if (-not (Test-Path -LiteralPath $vswherePath -PathType Leaf)) {
-    throw "Visual Studio Installer's vswhere.exe was not found. Repair Visual Studio Build Tools 2026."
+    throw "Visual Studio Installer's vswhere.exe was not found. Install Visual Studio 2022 Community."
 }
 
-$vsInstallPath = (& $vswherePath -latest -products * -requires Microsoft.VisualStudio.Component.VC.CoreBuildTools -property installationPath 2>$null |
+$vs2022InstallPath = (& $vswherePath -latest -version "[17.0,18.0)" -products * -requires Microsoft.VisualStudio.Component.VC.CoreBuildTools -property installationPath 2>$null |
     Select-Object -First 1)
-if (-not $vsInstallPath) {
-    throw "Visual Studio C++ Build Tools were not found. Install the Desktop development with C++ workload."
+if (-not $vs2022InstallPath) {
+    throw @"
+This pinned Void source expects Visual Studio 2022 for Windows native modules.
+Visual Studio 2026 Build Tools is not the supported toolchain for this source revision.
+
+Install Visual Studio 2022 Community with:
+  - Desktop development with C++
+  - Node.js build tools
+  - MSVC v143 x64/x86 Spectre-mitigated libraries
+  - C++ ATL for latest v143 build tools with Spectre mitigations
+  - C++ MFC for latest v143 build tools with Spectre mitigations
+
+Then rerun .\build.ps1. Your existing Visual Studio 2026 installation can remain installed.
+"@
 }
 
-$requiredVsComponents = @(
+$requiredVs2022Components = @(
     @{
-        Id = "Microsoft.VisualStudio.Component.VC.14.50.18.0.x86.x64.Spectre"
-        Name = "C++ Spectre-mitigated libraries for x64/x86 (MSVC v14.50)"
+        Id = "Microsoft.VisualStudio.Component.VC.Runtimes.x86.x64.Spectre"
+        Name = "MSVC v143 x64/x86 Spectre-mitigated libraries"
     },
     @{
-        Id = "Microsoft.VisualStudio.Component.VC.14.50.18.0.ATL.Spectre"
-        Name = "C++ ATL with Spectre mitigations for x64/x86 (MSVC v14.50)"
+        Id = "Microsoft.VisualStudio.Component.VC.ATL.Spectre"
+        Name = "C++ ATL for latest v143 build tools with Spectre mitigations"
     },
     @{
-        Id = "Microsoft.VisualStudio.Component.VC.14.50.18.0.MFC.Spectre"
-        Name = "C++ MFC with Spectre mitigations for x64/x86 (MSVC v14.50)"
+        Id = "Microsoft.VisualStudio.Component.VC.ATLMFC.Spectre"
+        Name = "C++ MFC for latest v143 build tools with Spectre mitigations"
     }
 )
 
-$missingVsComponents = @()
-foreach ($component in $requiredVsComponents) {
-    $componentInstallPath = (& $vswherePath -latest -products * -requires $component.Id -property installationPath 2>$null |
+$missingVs2022Components = @()
+foreach ($component in $requiredVs2022Components) {
+    $componentInstallPath = (& $vswherePath -latest -version "[17.0,18.0)" -products * -requires $component.Id -property installationPath 2>$null |
         Select-Object -First 1)
-    if (-not $componentInstallPath -or $componentInstallPath -ne $vsInstallPath) {
-        $missingVsComponents += $component
+    if (-not $componentInstallPath -or $componentInstallPath -ne $vs2022InstallPath) {
+        $missingVs2022Components += $component
     }
 }
 
-if ($missingVsComponents.Count -gt 0) {
-    $missingNames = ($missingVsComponents | ForEach-Object { "  - $($_.Name) [$($_.Id)]" }) -join "`n"
+if ($missingVs2022Components.Count -gt 0) {
+    $missingNames = ($missingVs2022Components | ForEach-Object { "  - $($_.Name) [$($_.Id)]" }) -join "`n"
     throw @"
-Visual Studio C++ Build Tools were found at:
-$vsInstallPath
+Visual Studio 2022 was found at:
+$vs2022InstallPath
 
-The following matching v14.50 Spectre components are still missing:
+Install these missing Individual Components:
 $missingNames
-
-Open Visual Studio Installer -> Modify -> Individual components and install each component listed above.
-
-The native modules in this source tree use Spectre-enabled MSBuild projects, so all three matching MSVC, ATL, and MFC libraries must be installed.
 "@
 }
-Write-Host "Visual Studio 2026 C++ Spectre, ATL, and MFC libraries detected." -ForegroundColor Green
+
+# node-gyp reads GYP_MSVS_VERSION when generating native addon projects.
+$env:GYP_MSVS_VERSION = "2022"
+$env:npm_config_msvs_version = "2022"
+Write-Host "Using Visual Studio 2022 (v143) from $vs2022InstallPath" -ForegroundColor Green
 
 Write-Host "Initializing the pinned source tree..."
 Invoke-Checked -FilePath "git" -ArgumentList @("submodule", "update", "--init", "--recursive")
