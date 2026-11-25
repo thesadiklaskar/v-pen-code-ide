@@ -203,8 +203,8 @@ const localOnlyGuard = [
   "\t}",
   "\tconst localEndpoint = (settingsOfProvider[providerName] as { endpoint?: string }).endpoint ?? '';",
   "\tlet parsedLocalEndpoint: URL;",
-  "\ttry { parsedLocalEndpoint = new URL(localEndpoint); } catch { onError_({ message: 'The AI endpoint must be a valid local URL.', fullError: null }); return; }
-  "\tconst localHost = parsedLocalEndpoint.hostname.replace(/^\\\\[|\\\\]$/g, '').toLowerCase();",
+  "\ttry { parsedLocalEndpoint = new URL(localEndpoint); } catch { onError_({ message: 'The AI endpoint must be a valid local URL.', fullError: null }); return; }",
+  "\tconst localHost = parsedLocalEndpoint.hostname.replaceAll('[', '').replaceAll(']', '').toLowerCase();",
   "\tif (!['http:', 'https:'].includes(parsedLocalEndpoint.protocol) || !['localhost', '127.0.0.1', '::1'].includes(localHost)) { onError_({ message: 'Only localhost, 127.0.0.1, and ::1 AI endpoints are allowed in this Voidpen build.', fullError: null }); return; }"
 ].join(String.fromCharCode(10));
 if (!sendModule.includes('const localOnlyProviders = new Set(')) {
@@ -225,7 +225,7 @@ if (!llmImpl.includes('const assertLoopbackEndpoint =')) {
     "const assertLoopbackEndpoint = (providerName: string, endpoint: string | undefined): void => {",
     "\tlet parsed: URL;",
     "\ttry { parsed = new URL(endpoint ?? ''); } catch { throw new Error(providerName + ' endpoint must be a valid local URL.'); }",
-    "\tconst host = parsed.hostname.replace(/^\\\\[|\\\\]$/g, '').toLowerCase();",
+    "\tconst host = parsed.hostname.replaceAll('[', '').replaceAll(']', '').toLowerCase();",
     "\tif (!['http:', 'https:'].includes(parsed.protocol) || !['localhost', '127.0.0.1', '::1'].includes(host)) throw new Error(providerName + ' is restricted to localhost, 127.0.0.1, or ::1 in this Voidpen build.');",
     "};",
     ""
