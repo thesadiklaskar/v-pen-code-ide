@@ -415,7 +415,7 @@ await patchVisibleCopy('scripts/appimage/void.desktop', [
   ['Keywords=void;', `Keywords=${slug};development;code;`]
 ]);
 await patchVisibleCopy('scripts/appimage/void-url-handler.desktop', [
-  ['Name=Void - URL Handler', `${displayName} - URL Handler`],
+  ['Name=Void - URL Handler', `Name=${displayName} - URL Handler`],
   ['Comment=Open source AI code editor.', 'Comment=AI-powered code editor.'],
   ['x-scheme-handler/void', `x-scheme-handler/${slug}`],
   ['Keywords=void;', `Keywords=${slug};development;code;`]
