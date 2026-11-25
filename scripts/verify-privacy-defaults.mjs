@@ -75,6 +75,11 @@ const [
   appImageScript,
   oldAppImageScript,
   serverManifest,
+  appMain,
+  commonThemeService,
+  browserThemeService,
+  materialExtensionPackage,
+  materialIconManifest,
 ] = await Promise.all([
   read('src/vs/platform/telemetry/common/telemetryUtils.ts'),
   read('src/vs/platform/telemetry/common/telemetryService.ts'),
@@ -103,6 +108,11 @@ const [
   read('scripts/appimage/create_appimage.sh'),
   read('scripts/appimage/create-appimage-old.sh'),
   read('resources/server/manifest.json'),
+  read('src/vs/code/electron-main/app.ts'),
+  read('src/vs/workbench/services/themes/common/workbenchThemeService.ts'),
+  read('src/vs/workbench/services/themes/browser/workbenchThemeService.ts'),
+  read('extensions/material-icon-theme/package.json'),
+  read('extensions/material-icon-theme/dist/material-icons.json'),
 ]);
 
 requireCheck(installerConfig.includes("'; LicenseFile:") && installerConfig.includes('RootLicenseFileName'), 'The installer must attach the V-Pen license agreement as a valid per-language LicenseFile parameter.');
@@ -118,6 +128,38 @@ requireCheck(appImageScript.includes(`x-scheme-handler/${expectedSlug}`) && appI
 requireCheck(oldAppImageScript.includes(`Name=${expectedDisplayName}`) && !oldAppImageScript.includes('Name=$APP_NAME'), 'The legacy AppImage generator must not emit its upstream product name.');
 const serverWebManifest = JSON.parse(serverManifest);
 requireCheck(serverWebManifest.name === expectedDisplayName && serverWebManifest.short_name === expectedDisplayName, 'Web/server app manifest must use the V-Pen product name.');
+
+// Confirm the telemetry service is not even constructed with an outbound appender.
+requireCheck(appMain.includes('if (supportsTelemetry(this.productService, this.environmentMainService))') && appMain.includes('services.set(ITelemetryService, NullTelemetryService);'), 'The production editor must use the null telemetry service when product telemetry is disabled.');
+requireCheck(appMain.includes('const telemetryLevel = getTelemetryLevel(this.configurationService);') && appMain.includes('const enableCrashReporter = telemetryLevel >= TelemetryLevel.CRASH;'), 'The Electron crash reporter must remain gated by the disabled telemetry level.');
+requireCheck(commonThemeService.includes("FILE_ICON_THEME = 'material-icon-theme',"), 'Material Icon Theme must be the default file icon setting.');
+requireCheck(browserThemeService.includes("const DEFAULT_FILE_ICON_THEME_ID = 'pkief.material-icon-theme-material-icon-theme';"), 'Material Icon Theme must be the built-in fallback when no user icon theme is selected.');
+const materialPackage = JSON.parse(materialExtensionPackage);
+const materialContribution = materialPackage.contributes?.iconThemes?.find(theme => theme.id === 'material-icon-theme');
+requireCheck(materialPackage.publisher === 'PKief' && materialPackage.name === 'material-icon-theme' && materialPackage.license === 'MIT', 'The bundled Material Icon Theme must preserve its real publisher, package identity and MIT license.');
+requireCheck(materialContribution?.path === './dist/material-icons.json', 'The bundled Material Icon Theme contribution path is invalid.');
+const materialExtensionRoot = path.join(source, 'extensions', 'material-icon-theme');
+const materialIconCount = (await fs.readdir(path.join(materialExtensionRoot, 'icons'))).filter(name => name.endsWith('.svg')).length;
+requireCheck(materialIconCount >= 800, 'The built-in Material Icon Theme must include the full SVG icon collection.');
+const iconDefinitions = materialIconManifest.iconDefinitions ?? {};
+requireCheck(Object.keys(iconDefinitions).length >= 500, 'The built-in Material Icon Theme manifest is missing its file/folder icon definitions.');
+requireCheck(!!materialIconManifest.fileExtensions?.go && !!materialIconManifest.fileExtensions?.sql && !!materialIconManifest.fileNames?.['go.mod'], 'The default icon manifest must cover Go, SQL and Go module files.');
+requireCheck(!!materialIconManifest.fileNames?.dockerfile && !!materialIconManifest.fileExtensions?.rb && !!materialIconManifest.folderNames?.['.git'], 'The default icon manifest must cover Docker, Ruby and Git folders.');
+const materialIconPathEntries = Object.values(iconDefinitions).map(definition => definition.iconPath).filter(Boolean);
+const materialIconPathChecks = await Promise.all(materialIconPathEntries.map(async relativeIconPath => {
+  const resolvedIconPath = path.resolve(path.dirname(path.join(materialExtensionRoot, 'dist', 'material-icons.json')), relativeIconPath);
+  const relativeToExtension = path.relative(materialExtensionRoot, resolvedIconPath);
+  if (!relativeToExtension || relativeToExtension.startsWith('..') || path.isAbsolute(relativeToExtension)) return false;
+  try { return (await fs.stat(resolvedIconPath)).isFile(); } catch { return false; }
+}));
+requireCheck(materialIconPathChecks.length > 500 && materialIconPathChecks.every(Boolean), 'Every built-in Material Icon Theme manifest path must resolve to a packaged local SVG asset.');
+const materialThemeLicense = await fs.readFile(path.join(materialExtensionRoot, 'LICENSE'), 'utf8');
+requireCheck(materialThemeLicense.includes('The MIT License (MIT)') && materialThemeLicense.includes('Material Extensions'), 'The bundled icon theme must retain its upstream MIT copyright and license text.');
+const materialRuntimeSource = await Promise.all([
+  fs.readFile(path.join(root, 'upstream', 'material-icon-theme', 'src', 'extension', 'desktop', 'extension.ts'), 'utf8'),
+  fs.readFile(path.join(root, 'upstream', 'material-icon-theme', 'src', 'extension', 'tools', 'changeDetection.ts'), 'utf8')
+]).then(parts => parts.join(String.fromCharCode(10)));
+requireCheck(!/\bfetch\s*\(|\baxios\b|https?:\/\//i.test(materialRuntimeSource), 'The bundled Material Icon Theme activation/configuration code must not introduce an external network request path.');
 
 requireCheck(/export function getTelemetryLevel\([^]*?return TelemetryLevel\.NONE;/.test(telemetryUtils), 'Telemetry gate must always return NONE.');
 requireCheck(!metricsService.includes('posthog-node') && !metricsService.includes('client.capture('), 'Product analytics service must be a no-op.');
