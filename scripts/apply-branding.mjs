@@ -323,6 +323,16 @@ await fs.writeFile(contributionPath, contribution);
 
 const telemetryPath = path.join(source, 'src/vs/platform/telemetry/common/telemetryUtils.ts');
 let telemetry = await fs.readFile(telemetryPath, 'utf8');
+const supportsTelemetryStart = telemetry.indexOf('export function supportsTelemetry(');
+const supportsTelemetryEnd = telemetry.indexOf(String.fromCharCode(10) + '}', supportsTelemetryStart) + 2;
+if (supportsTelemetryStart < 0 || supportsTelemetryEnd < 2) {
+  throw new Error('Could not locate the telemetry capability gate in the upstream source.');
+}
+telemetry = telemetry.slice(0, supportsTelemetryStart) + `export function supportsTelemetry(_productService: IProductService, _environmentService: IEnvironmentService): boolean {
+  // V-Pen never creates a product telemetry collector or outbound telemetry appender.
+  return false;
+}` + telemetry.slice(supportsTelemetryEnd);
+
 const telemetryStart = telemetry.indexOf('export function getTelemetryLevel(');
 const telemetryEnd = telemetry.indexOf(String.fromCharCode(10) + '}', telemetryStart) + 2;
 if (telemetryStart < 0 || telemetryEnd < 2) {
