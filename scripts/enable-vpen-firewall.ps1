@@ -25,6 +25,12 @@ if ($disabledProfiles.Count -gt 0) {
     throw "Windows Firewall is disabled for these profiles: $names. Enable the firewall first. No profile settings were changed."
 }
 
+$profilesBlockingLocalRules = @($profiles | Where-Object { $_.AllowLocalFirewallRules -eq $false })
+if ($profilesBlockingLocalRules.Count -gt 0) {
+    $names = ($profilesBlockingLocalRules | ForEach-Object { $_.Name }) -join ", "
+    throw "Group Policy disables local firewall rules for these profiles: $names. Deploy the V-Pen application rules through centrally managed firewall policy instead."
+}
+
 $target = Get-Item -LiteralPath $InstallPath -ErrorAction Stop
 if ($target.PSIsContainer) {
     $installRoot = $target.FullName
