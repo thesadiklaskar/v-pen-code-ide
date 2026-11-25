@@ -4,7 +4,7 @@ Voidpen is a Windows-first desktop programming environment for software developm
 
 ## Build a Windows installer
 
-Requirements: Windows 10/11 x64, Git, Node.js 20.18.2, Python, and Visual Studio C++ Build Tools with the x64 compiler and a Windows SDK.
+Requirements: Windows 10/11 x64, Git, Node.js 20.18.2, Python, and Visual Studio 2022 Community (recommended by the pinned upstream source).
 
 Clone the repository with its pinned source tree:
 
@@ -14,9 +14,9 @@ cd Voidpen
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-The build script bootstraps an isolated npm 11.21.2 toolchain under `.build-tools\npm`; it does not replace the npm installation managed by NVM. This npm release includes node-gyp 12.4.0, which recognises Visual Studio 2026 (18.x). Node.js remains pinned to 20.18.2.
+The build script uses the npm version bundled with Node.js 20.18.2 and explicitly selects the Visual Studio 2022 v143 toolset for native modules. This matches the Windows toolchain documented by the pinned upstream Void source.
 
-For Visual Studio 2026, install the matching MSVC x64/x86 Spectre-mitigated libraries, ATL Spectre libraries, and MFC Spectre libraries for MSVC v14.50. The build script checks all three components before starting dependency installation.
+In Visual Studio Installer, select **Desktop development with C++** and **Node.js build tools**, plus the x64/x86 Spectre-mitigated MSVC libraries, ATL Spectre libraries, and MFC Spectre libraries. The build script checks for these components before installing dependencies. Visual Studio 2026 can remain installed; it is not selected for this build.
 
 The installer is copied to:
 
