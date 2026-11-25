@@ -86,15 +86,7 @@ Object.assign(product, {
   enableTelemetry: false,
   enabledTelemetryLevels: { error: false, usage: false },
   removeTelemetryMachineId: true,
-  showTelemetryOptOut: false,
-  extensionsGallery: config.extensionsGallery ?? {
-    serviceUrl: 'https://open-vsx.org/vscode/gallery',
-    itemUrl: 'https://open-vsx.org/vscode/item',
-    controlUrl: '',
-    extensionUrlTemplate: 'https://open-vsx.org/vscode/gallery/{publisher}/{name}/latest',
-    resourceUrlTemplate: 'https://open-vsx.org/vscode/unpkg/{publisher}/{name}/{version}/{path}',
-    nlsBaseUrl: ''
-  }
+  showTelemetryOptOut: false
 });
 
 if (config.extensionsGallery?.serviceUrl) {
