@@ -1,53 +1,101 @@
 # V-Pen
 
-V-Pen is a desktop development environment for software engineering, research, and general programming. It includes the editor, integrated terminal, debugger, language services, extension host, and agentic AI coding workflows.
+V-Pen is a desktop software-development environment with an integrated, provider-agnostic AI coding assistant. It combines a full code editor, language tooling, debugging, terminal and source-control workflows with configurable AI chat, code editing, autocomplete, agent tools, and Model Context Protocol (MCP) integrations.
 
-## Build a Windows installer
+It is designed for individual engineers and teams building applications, infrastructure, research software, enterprise systems, and security-sensitive workloads where the organisation controls model, extension, and network choices.
 
-Requirements: Windows 10/11 x64, Git, Node.js 20.18.2, Python, and Visual Studio 2022 Community.
+> **Important — security boundary:** Product telemetry and background update checks are disabled by default. V-Pen is not an operating-system sandbox. Cloud AI providers receive the prompts and code context sent to them. Extensions, MCP servers, terminals, and external tools run with the permissions of the operating-system account.
 
-Clone this repository and its pinned source tree:
+## What V-Pen includes
 
-```powershell
-git clone --recurse-submodules https://github.com/WorkRCS/Voidpen.git
-cd Voidpen
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
-```
+### Editor and development environment
 
-The build script keeps an isolated npm 11.21.2 / node-gyp 12.4.0 toolchain under `.build-tools\npm`, without changing the npm installation managed by NVM. It selects the Visual Studio 2022 v143 toolset for native modules. Native addon lifecycle scripts run sequentially during `npm ci` to avoid Windows MSBuild file-lock races. The build prepares the Inno Setup updater files before packaging. It also resets generated changes inside the pinned source submodule before applying the V-Pen branding/privacy patch, so repeated builds do not accumulate old patches.
+- Code editing with syntax highlighting, IntelliSense, navigation, search, refactoring, and diagnostics supplied by the editor and installed language tools.
+- Integrated terminal, task execution, debugger, and source-control workflows.
+- Multi-folder workspaces, themes, keybindings, settings, and extension-based language support.
+- Extension discovery through Open VSX and installation from reviewed local VSIX packages.
+- Workspace Trust and Restricted Mode for folders that have not been explicitly trusted.
 
-The script detects Visual Studio 2022 Community even when installed without workloads. If components are missing, it launches Visual Studio Installer with elevation and adds **Desktop development with C++**, **Node.js development**, the v143 x64/x86 compiler, and the required Spectre-mitigated MSVC, ATL, and MFC libraries. Visual Studio 2026 can remain installed; it is not selected for this build.
+### Integrated AI coding
 
-The installer is copied to:
+The AI assistant supports three conversation modes:
 
-`dist\v-pen-Setup-0.0.1-x64.exe`
+- **Agent** — the model can plan a task, inspect project files, request tools, propose code changes, and continue using tool results.
+- **Gather** — collect and analyse relevant project context before answering or proposing a change.
+- **Normal** — conversational model interaction without the full agent tool loop.
 
-You can also build from **Actions → Windows installer → Run workflow**. The workflow uploads the setup executable as an artifact.
+Models can be selected by feature. Chat, Ctrl+K editing, Apply, Autocomplete, and source-control assistance can use their own selected provider and model where supported.
 
-## Brand and Welcome page
+AI-assisted edits are presented through the editor's diff and apply workflow. Fast Apply and Slow Apply are available. Inline suggestions and fill-in-the-middle autocomplete depend on the selected model's capabilities.
 
-The application identity is configured in `brand.config.json`. The supplied `assets/brand.png` is used for the app icon, product mark, and the Welcome page. The Welcome page shows the V-Pen name and **Code. Build. Innovate.** while leaving the editor layout and generic language/file icons unchanged.
+### Model and API connections
 
-Change the display name, publisher, version, bundle identifier, and extension registry in `brand.config.json`. The first release is `0.0.1` / `0001`.
+V-Pen does not require one bundled AI model. Configure an API credential or a compatible endpoint in the provider settings.
 
-## Extensions
+**Cloud/API providers present in the codebase:** Anthropic, OpenAI, DeepSeek, OpenRouter, Google Gemini, Groq, xAI, Mistral, Google Vertex AI, Microsoft Azure OpenAI, and AWS Bedrock.
 
-The default extension gallery is [Open VSX](https://open-vsx.org/), the compatible registry intended for VS Code-derived editors. Search and install extensions in the Extensions view; local `.vsix` packages are also supported. Microsoft’s Visual Studio Marketplace is not configured because Microsoft restricts its use to its own Visual Studio product family. Some extensions published only to the Microsoft Marketplace will therefore not appear in Open VSX.
+**Local and self-hosted options:** Ollama, vLLM, LM Studio, LiteLLM, and custom OpenAI-compatible endpoints.
+
+Provider authentication, model availability, regions, rate limits, retention, and fees are controlled by the selected provider. V-Pen does not provide a hosted frontier-model service; external provider usage may incur separate charges.
+
+### Agent tools and MCP
+
+The integrated agent can use built-in tools to:
+
+- Read files, list folders, build directory trees, and search paths or file contents.
+- Inspect editor diagnostics and lint errors.
+- Create, edit, rewrite, and delete files or folders.
+- Run shell commands and manage persistent terminals.
+- Connect to configured MCP servers and call their exposed tools.
+
+Tool approvals are grouped around file edits, terminal actions, and MCP tools. Automatic approvals are off by default. Generated changes are not automatically accepted by default. Review proposed diffs and approve only the actions you intend to run.
+
+MCP is an extensibility boundary, not a sandbox. An MCP server can execute local programs, read files available to the user, and make network requests. Configure only servers that have been reviewed and approved.
+
+## Install and start using V-Pen
+
+1. Run the official V-Pen installer for Windows x64 and review the license terms shown by the installer.
+2. Launch V-Pen and open a project folder. Keep an unfamiliar folder in Restricted Mode until its contents, tasks, and extensions have been reviewed.
+3. Open AI settings and choose a provider. Add the required API key or endpoint, then add or select a model.
+4. Select a model for Chat, Apply, Ctrl+K, Autocomplete, or another supported feature.
+5. Start with Normal or Gather mode. Choose Agent mode when you want the assistant to inspect files or request tools.
+6. Review each proposed edit and every terminal or MCP action before approving it.
+7. Open the Extensions view to search Open VSX, or install a reviewed VSIX package from a local file.
+
+For local inference, configure the endpoint used by your local server. Common defaults include 127.0.0.1:11434 for Ollama, localhost:8000 for vLLM, and localhost:1234 for LM Studio. A remote host, LAN server, or proxy is not local-only.
 
 ## Privacy and network behavior
 
-V-Pen product telemetry, crash/error reporting, background product analytics, and automatic product updates are disabled. Extension background auto-update/checks default off. The agentic AI provider setup, cloud/local model choices, MCP support, tools, and multi-file editing remain available.
+- Product usage telemetry, error telemetry, crash reporting, and product-owned analytics are disabled in the default build.
+- Product-owned update checks are disabled. Extension background update checks and automatic updates default to off.
+- Automatic model discovery at startup defaults to off.
+- AI provider settings, including API credentials, are encrypted through the operating-system credential storage service. Linux requires a supported Secret Service or KWallet backend; basic/plain-text credential storage is disabled.
+- Cloud AI requests, extension downloads, configured MCP services, installed extensions, and external tools can still make network requests.
 
-Network behavior is explicit:
-- Extension search/install contacts Open VSX to retrieve extension metadata and packages.
-- A selected cloud AI provider receives the prompt and the code/context the user chooses to send to it. Use a local model for code that must stay on the device.
-- Extensions and configured MCP tools run with the user's permissions and may access files or make network requests.
-- Building the project downloads source/dependencies from GitHub and package registries.
+Read [PRIVACY.md](PRIVACY.md) for data flows and [SECURITY.md](SECURITY.md) for the security boundary, firewall controls, and deployment guidance.
 
-For a machine that must not send any outbound traffic, run `scripts\enable-strict-offline-mode.ps1` as Administrator. This adds a machine-wide Windows Firewall outbound block; it also disables Marketplace access, cloud AI, Git, browsers, and all other network apps. Remove only that rule with `scripts\disable-strict-offline-mode.ps1`. This is an OS-wide control, not an application toggle.
+## Technology and packaging
 
-See [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md). V-Pen has not been independently security-audited or certified for military, classified, or safety-critical use.
+The current Windows x64 packaging pipeline uses Electron 34.3.2, Node.js 20.18.2, React 19, TypeScript, Gulp 4, npm 11.21.2, and node-gyp 12.4.0. Native Windows modules are built with the Visual Studio 2022 v143 toolchain and Python. The installer is packaged with Inno Setup.
 
-## Forking and legal notices
+The maintained installer pipeline currently targets Windows x64. The underlying editor source contains platform-specific components, but V-Pen Linux and macOS installers have not been validated by this packaging pipeline.
 
-The source is pinned as a submodule and can be cloned, modified, and rebuilt under its applicable open-source licenses. Product branding can be changed through `brand.config.json` and the brand asset. Required upstream copyright headers, license texts, attribution, and third-party notices are retained; branding changes do not transfer ownership of the underlying editor code. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## What distinguishes V-Pen
+
+V-Pen's primary design choice is provider flexibility: teams can connect hosted frontier models, local inference servers, or OpenAI-compatible endpoints while retaining the same editor and agent-tool workflow. It also exposes MCP integrations and explicit approval controls for write, terminal, and MCP actions, with product telemetry disabled by default.
+
+V-Pen does not claim benchmark superiority over another commercial editor. Model quality, latency, cost, and coding results depend on the provider, model, configuration, project, and extension set.
+
+## Product screenshots
+
+<!-- DEMO IMAGE PLACEHOLDER 1: Main editor workspace -->
+<!-- DEMO IMAGE PLACEHOLDER 2: AI chat and agent workflow -->
+<!-- DEMO IMAGE PLACEHOLDER 3: Provider and model settings -->
+<!-- DEMO IMAGE PLACEHOLDER 4: Extensions view -->
+<!-- DEMO IMAGE PLACEHOLDER 5: Installer and Welcome screen -->
+
+## License
+
+V-Pen-authored product materials are source-available under the proprietary license in [LICENSE](LICENSE). This is not an open-source license. Personal, non-commercial use of an unmodified official build is permitted under the license terms. Production, operational, government, defence, enterprise, or other commercial deployment requires a separate written agreement.
+
+Third-party components remain subject to their own licenses, copyright notices, and attribution terms. The V-Pen license does not relicense those components.
