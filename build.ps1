@@ -235,6 +235,21 @@ if (-not (Test-Path (Join-Path $sourceRoot "package.json"))) {
     throw "The source submodule is missing. Re-clone with: git clone --recurse-submodules https://github.com/WorkRCS/Voidpen.git"
 }
 
+Write-Host "Validating V-Pen firewall PowerShell scripts..."
+$firewallScripts = @(
+    (Join-Path $repoRoot "scripts\\enable-vpen-firewall.ps1"),
+    (Join-Path $repoRoot "scripts\\disable-vpen-firewall.ps1")
+)
+foreach ($firewallScript in $firewallScripts) {
+    $parseTokens = $null
+    $parseErrors = $null
+    [System.Management.Automation.Language.Parser]::ParseFile($firewallScript, [ref]$parseTokens, [ref]$parseErrors) | Out-Null
+    if ($parseErrors.Count -gt 0) {
+        $details = ($parseErrors | ForEach-Object { $_.Message }) -join "; "
+        throw "PowerShell syntax validation failed for '$firewallScript': $details"
+    }
+}
+
 Write-Host "Generating Windows icon and installer artwork..."
 Invoke-Checked -FilePath "powershell.exe" -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", (Join-Path $repoRoot "scripts\prepare-brand-assets.ps1"))
 
