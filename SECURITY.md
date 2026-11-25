@@ -1,29 +1,77 @@
-# Security posture
+# Security
 
-## Product defaults
+## Security posture
 
-- Product telemetry, error telemetry, crash/error reporting, and product-owned analytics are disabled.
-- Product-owned update checks are disabled.
-- Extension background update checks and auto-updates default to off.
-- The extension registry is Open VSX. Extension installation is still code execution and must be governed by trust/allowlist policy.
-- Agentic AI providers, model setup, MCP tools, terminal, debugger, extension host, and language services remain available.
+V-Pen is a configurable development tool, not a certified security boundary. It can support controlled development environments when deployed with approved models, extensions, tools, operating-system controls, and network policy.
 
-## Workspace and extension safety
+**V-Pen has not been independently security-audited or certified for military, classified, safety-critical, or regulated operational use. Do not treat this document as an accreditation or certification.**
 
-Workspace Trust should remain enabled. Do not run untrusted workspace tasks, debug configurations, terminal commands, build scripts, language servers, MCP servers, or extensions on sensitive data.
+## Controls implemented in the product build
 
-Extensions and MCP servers execute with the permissions of the user running V-Pen; they are not sandboxed by telemetry settings. Review publishers, package hashes, source, permissions, and network behavior. Maintain an approved extension allowlist for organisational use.
+- Product usage telemetry, error telemetry, crash reporting, and product-owned analytics are disabled.
+- Product-owned update checks are disabled. Extension auto-update and background extension update checks default to off.
+- Automatic AI model discovery at startup defaults to off.
+- Workspace Trust remains enabled. Its enablement check fails closed: missing or non-boolean setting values are treated as enabled.
+- A regression test covers malformed grouped Workspace Trust settings.
+- Agentic AI providers, MCP support, and built-in tools remain available. File-edit, terminal, and MCP auto-approval are off by default. AI-generated changes are not auto-accepted by default.
+- Provider settings and API credentials are encrypted through the platform credential-storage service.
 
-## Confidential and offline workloads
+### Workspace Trust security fix
 
-For confidential source code, prefer a local inference server bound to loopback and disable unnecessary remote MCP/extension integrations. Cloud AI providers receive the prompt and code/context intentionally sent to them.
+The pinned editor baseline predates the fix for CVE-2026-121663 (GHSA-x5cm-xmvw-73rv), a high-severity Workspace Trust bypass disclosed on 10 November 2026. The issue allowed a malformed workspace setting to hide the Workspace Trust enablement setting and cause a workspace to be treated as trusted; workspace-configured MCP servers could then start without a trust prompt. V-Pen backports the fail-closed check from the upstream fix and adds a regression test.
 
-For strict no-outbound operation, use OS-level outbound-deny rules or an air-gapped workstation. The included Windows firewall script blocks outbound traffic machine-wide; this also prevents Marketplace access, cloud AI, updates, Git, and other internet access. Linux/macOS require their own firewall/network configuration.
+This targeted backport is not equivalent to updating the entire editor platform. The pinned baseline is old and must receive a complete dependency, security-advisory, and platform update review before any high-assurance deployment.
 
-## Build and release controls
+## AI, MCP, extensions, and workspace execution
 
-The repository pins the upstream editor source as a submodule. Build on a clean, patched build host with pinned Node.js and locked npm dependencies. Before organisational distribution, generate an SBOM, verify dependencies and licenses, scan the installer, sign it with your organisation's code-signing certificate, and verify the signature on the target device.
+Agent mode can read project content, search files, create or modify files, delete files, run shell commands, and call MCP tools. These capabilities are intentional parts of the development workflow.
 
-## Assurance limitation
+- Review every model-generated diff before applying it.
+- Keep automatic approval disabled unless a specific workflow has been assessed and authorised.
+- Treat terminal commands as code execution. Review commands, arguments, working directories, and output.
+- Treat MCP servers as executable integrations. Review source, package integrity, publisher identity, configuration, permissions, and outbound network behavior.
+- Install only approved extensions. Extensions run with the current user's permissions and may read accessible files, start processes, and make network requests.
+- Keep Workspace Trust enabled. Leave unfamiliar workspaces in Restricted Mode until reviewed.
 
-V-Pen is a branded modification of an open-source editor, not an independently security-audited product. No claim is made that it is certified for military, classified, or safety-critical workloads. Such deployments require independent code review, threat modelling, extension governance, endpoint controls, operational approval, and formal validation.
+A cloud AI provider receives the prompt and code/context intentionally sent to it. A local model remains local only when the inference endpoint and supporting services are genuinely local. A remote host, LAN server, MCP server, extension, or proxy can move data outside the workstation.
+
+## Credential storage
+
+On Windows, provider credentials use the platform's DPAPI-backed secure storage. On macOS, they use Keychain. On Linux, V-Pen accepts supported GNOME Keyring/libsecret or KWallet backends. The build rejects the basic/plain-text backend and refuses to save or decrypt provider settings when a secure Linux keyring cannot be verified.
+
+This protects stored credentials at rest using the operating system's credential service. It does not protect secrets from malware, a compromised user account, a privileged administrator, or a process already running as that user. Existing credentials saved by a prior basic-text Linux backend may need to be entered again after upgrading.
+
+## Windows application firewall
+
+V-Pen includes an application-scoped Windows Firewall rule set. Run PowerShell as Administrator and provide the installed V-Pen directory:
+
+    .\scripts\enable-vpen-firewall.ps1 -InstallPath "C:\Program Files\V-Pen"
+
+To remove only the rules created by that script:
+
+    .\scripts\disable-vpen-firewall.ps1
+
+The rules block non-loopback IPv4 and IPv6 outbound traffic for V-Pen executables discovered inside the selected installation directory. Loopback endpoints such as 127.0.0.1 and ::1 remain reachable. Cloud AI, Open VSX, and other internet services used by those executables are blocked while the rules are active.
+
+**Important limitation:** These are executable-path firewall rules, not a complete parent-process sandbox. A globally installed Node.js or Python runtime, an external language server, or an MCP process started outside the V-Pen installation directory may not be covered. The optional AdditionalExecutablePath parameter can add a dedicated executable path, but the firewall will then block network traffic for every use of that executable. Use it only for a runtime reserved for V-Pen.
+
+The separate strict-offline scripts create a machine-wide outbound block. That mode affects every application on the Windows computer, including browsers, email, operating-system services, updates, and other development tools. It is not an application-only firewall.
+
+## Linux and macOS
+
+The application-scoped firewall automation provided here is Windows-specific. Linux and macOS deployments require host firewall or managed endpoint policy appropriate to the platform. For reliable isolation, use a dedicated operating-system account, managed application allowlists, or a properly configured VM/container with outbound-deny policy. Test child processes, extensions, language servers, debuggers, and MCP tools inside the same boundary.
+
+## High-assurance deployment guidance
+
+For confidential or regulated development environments:
+
+1. Use a dedicated, patched workstation or isolated VM with full-disk encryption, secure boot, endpoint protection, least-privilege accounts, and managed device policy.
+2. Prefer a local inference server bound to loopback. Disable cloud providers when source code must not leave the workstation.
+3. Maintain an allowlist of reviewed extensions and MCP servers. Verify package hashes and publisher identity before installation.
+4. Apply OS-level outbound-deny or destination-allowlist policy to the application and all child processes. Test DNS, IPv4, IPv6, proxy, local-network, and tunnel paths.
+5. Keep source-control credentials, signing keys, API keys, and production secrets outside untrusted workspaces. Rotate credentials after suspected exposure.
+6. Maintain a patch process for the editor core, Electron, Node.js, native modules, extensions, and model-serving infrastructure.
+7. Generate an SBOM, scan dependencies and release binaries, sign installers, verify signatures, and retain build provenance.
+8. Perform independent code review, threat modelling, penetration testing, and operational approval before using the product with sensitive workloads.
+
+No application preference can guarantee that third-party extensions, MCP servers, external tools, or operating-system processes will never transmit data. Network isolation must be enforced and verified outside the editor.
