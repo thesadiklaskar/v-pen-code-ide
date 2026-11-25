@@ -421,6 +421,13 @@ await fs.writeFile(welcomeHeaderPath, welcomeHeaderSource);
 
 const welcomeCssPath = path.join(source, 'src/vs/workbench/contrib/welcomeGettingStarted/browser/media/gettingStarted.css');
 let welcomeCss = await fs.readFile(welcomeCssPath, 'utf8');
+const upstreamWelcomeIconRule = "background-image: url('../../../../browser/media/void-icon-sm.png'); /* // Void */";
+const inlineWelcomeIconRule = `background-image: url('data:image/png;base64,${welcomeLogoData}');`;
+if (welcomeCss.includes(upstreamWelcomeIconRule)) {
+  welcomeCss = welcomeCss.replace(upstreamWelcomeIconRule, inlineWelcomeIconRule);
+} else if (!welcomeCss.includes(inlineWelcomeIconRule)) {
+  throw new Error('Could not replace the upstream Welcome page tab icon with the supplied V-Pen artwork.');
+}
 const welcomeBrandCss = `
 /* V-Pen Welcome page branding: supplied application icon, centered product name, subtle purple atmosphere. */
 .monaco-workbench.vs-dark .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories > .gettingStartedCategoriesContainer {
