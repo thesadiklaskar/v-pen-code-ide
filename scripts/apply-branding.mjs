@@ -615,7 +615,7 @@ encryptionMain = encryptionMain.slice(0, setPlainStart) + [
 await fs.writeFile(encryptionMainPath, encryptionMain);
 
 
-encryptionMain = encryptionMain.replace('PasswordStoreCLIOption, ', '');
+encryptionMain = encryptionMain.replace(/, PasswordStoreCLIOption/, '');
 encryptionMain = encryptionMain.replace(/setUsePlainTextEncryption\(usePlainText: boolean\): void;\s*/, '');
 await fs.writeFile(encryptionMainPath, encryptionMain);
 
