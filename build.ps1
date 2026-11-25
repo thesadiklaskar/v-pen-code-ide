@@ -149,13 +149,61 @@ if ([Version]$localNodeGypPackage.version -lt [Version]"12.1.0") {
 
 Write-Host "Using isolated npm $($localNpmPackage.version) with node-gyp $($localNodeGypPackage.version)" -ForegroundColor Green
 
-# Visual Studio 2026 can inject Spectre mitigation into node-gyp generated
-# projects even when the installer reports the Spectre component as present.
-# These legacy third-party native addons do not need the optional /Qspectre
-# libraries to build. Disable this MSBuild property only for child processes
-# launched by this build script; no machine-wide or user-wide setting is changed.
-$env:SpectreMitigation = "false"
-Write-Host "Using SpectreMitigation=false for node-gyp native dependencies (local build only)." -ForegroundColor Yellow
+# node-gyp native modules in this source tree are built with Spectre mitigation
+# enabled. Microsoft's Windows build guidance requires the matching MSVC
+# Spectre runtime, ATL, and MFC components for the selected toolset.
+$vswherePath = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+if (-not (Test-Path -LiteralPath $vswherePath -PathType Leaf)) {
+    throw "Visual Studio Installer's vswhere.exe was not found. Repair Visual Studio Build Tools 2026."
+}
+
+$vsInstallPath = (& $vswherePath -latest -products * -requires Microsoft.VisualStudio.Component.VC.CoreBuildTools -property installationPath 2>$null |
+    Select-Object -First 1)
+if (-not $vsInstallPath) {
+    throw "Visual Studio C++ Build Tools were not found. Install the Desktop development with C++ workload."
+}
+
+$requiredVsComponents = @(
+    @{
+        Id = "Microsoft.VisualStudio.Component.VC.14.50.18.0.x86.x64.Spectre"
+        Name = "C++ Spectre-mitigated libraries for x64/x86 (MSVC v14.50)"
+    },
+    @{
+        Id = "Microsoft.VisualStudio.Component.VC.14.50.18.0.ATL.Spectre"
+        Name = "C++ ATL with Spectre mitigations for x64/x86 (MSVC v14.50)"
+    },
+    @{
+        Id = "Microsoft.VisualStudio.Component.VC.14.50.18.0.MFC.Spectre"
+        Name = "C++ MFC with Spectre mitigations for x64/x86 (MSVC v14.50)"
+    }
+)
+
+$missingVsComponents = @()
+foreach ($component in $requiredVsComponents) {
+    $componentInstallPath = (& $vswherePath -latest -products * -requires $component.Id -property installationPath 2>$null |
+        Select-Object -First 1)
+    if (-not $componentInstallPath -or $componentInstallPath -ne $vsInstallPath) {
+        $missingVsComponents += $component
+    }
+}
+
+if ($missingVsComponents.Count -gt 0) {
+    $missingIds = ($missingVsComponents | ForEach-Object { "--add `"$($_.Id)`"" }) -join " "
+    $missingNames = ($missingVsComponents | ForEach-Object { "  - $($_.Name) [$($_.Id)]" }) -join "`n"
+    throw @"
+Visual Studio C++ Build Tools were found at:
+$vsInstallPath
+
+The following matching v14.50 Spectre components are still missing:
+$missingNames
+
+Install them with this command from an elevated PowerShell:
+& "`$env:ProgramFiles(x86)Microsoft Visual StudioInstallersetup.exe" modify --installPath "`"$vsInstallPath`"" $missingIds
+
+The native modules in this source tree use Spectre-enabled MSBuild projects. The previous environment-variable workaround does not override the project-level SpectreMitigation property, so the matching MSVC, ATL, and MFC libraries must be installed.
+"@
+}
+Write-Host "Visual Studio 2026 C++ Spectre, ATL, and MFC libraries detected." -ForegroundColor Green
 
 Write-Host "Initializing the pinned source tree..."
 Invoke-Checked -FilePath "git" -ArgumentList @("submodule", "update", "--init", "--recursive")
