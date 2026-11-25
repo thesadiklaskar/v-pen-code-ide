@@ -241,11 +241,13 @@ await fs.writeFile(telemetryPath, telemetry);
 // Prevent background model discovery from contacting configured providers at startup.
 const aiSettingsTypesPath = path.join(source, 'src/vs/workbench/contrib/void/common/voidSettingsTypes.ts');
 let aiSettingsTypes = await fs.readFile(aiSettingsTypesPath, 'utf8');
-const refreshDefault = 'autoRefreshModels: true,';
-if (!aiSettingsTypes.includes(refreshDefault)) {
-  throw new Error('Could not locate the automatic model refresh default.');
+const refreshEnabledPattern = /(\bautoRefreshModels\s*:\s*)true\b/;
+const refreshDisabledPattern = /\bautoRefreshModels\s*:\s*false\b/;
+if (refreshEnabledPattern.test(aiSettingsTypes)) {
+  aiSettingsTypes = aiSettingsTypes.replace(refreshEnabledPattern, '$1false');
+} else if (!refreshDisabledPattern.test(aiSettingsTypes)) {
+  throw new Error('Could not locate the automatic model refresh setting (expected true or false).');
 }
-aiSettingsTypes = aiSettingsTypes.replace(refreshDefault, 'autoRefreshModels: false,');
 await fs.writeFile(aiSettingsTypesPath, aiSettingsTypes);
 
 // Keep offline-safe defaults while preserving explicit, user-initiated extension installs.
@@ -377,8 +379,8 @@ await patchVisibleCopy('src/vs/workbench/contrib/void/browser/voidUpdateActions.
 
 const transferServicePath = path.join(source, 'src/vs/workbench/contrib/void/browser/extensionTransferService.ts');
 let transferService = await fs.readFile(transferServicePath, 'utf8');
-transferService = transferService.replaceAll('/Void', `/${displayName}`);
-transferService = transferService.replaceAll(String.raw`\\Void`, String.raw`\\${displayName}`);
+transferService = transferService.replace(/\/Void(?![A-Za-z0-9_-])/g, `/${displayName}`);
+transferService = transferService.replace(/\\\\Void(?![A-Za-z0-9_-])/g, String.raw`\\${displayName}`);
 transferService = transferService.replaceAll('.void-editor', `.${applicationName}`);
 await fs.writeFile(transferServicePath, transferService);
 
