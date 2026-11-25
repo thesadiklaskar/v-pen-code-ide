@@ -136,16 +136,11 @@ await fs.writeFile(lockPath, `${JSON.stringify(lock, null, 2)}\n`);
 const winResources = path.join(source, 'resources', 'win32');
 await fs.copyFile(iconPath, path.join(winResources, 'code.ico'));
 await fs.copyFile(iconPath, path.join(winResources, 'default.ico'));
-for (const filename of ['code_70x70.png', 'code_150x150.png', 'logo_cube_noshadow.png']) {
-  await fs.copyFile(pngPath, path.join(winResources, filename));
-}
-await fs.copyFile(pngPath, path.join(source, 'resources', 'linux', 'code.png'));
 
+// Update application icon resources only. Keep the upstream welcome artwork,
+// tile PNGs, and other in-app imagery unchanged.
 const voidIcons = path.join(source, 'void_icons');
 await fs.copyFile(iconPath, path.join(voidIcons, 'code.ico'));
-for (const filename of ['cubecircled.png', 'logo_cube_noshadow.png', 'slice_of_void.png']) {
-  await fs.copyFile(pngPath, path.join(voidIcons, filename));
-}
 
 const setupPath = path.join(source, 'build', 'win32', 'code.iss');
 let setup = await fs.readFile(setupPath, 'utf8');
