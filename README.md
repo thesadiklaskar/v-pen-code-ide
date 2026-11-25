@@ -28,6 +28,7 @@ node scripts/apply-branding.mjs
 ./scripts/prepare-brand-assets.ps1
 cd upstream/void
 npm ci
+npm run buildreact
 npm run gulp -- vscode-win32-x64
 npm run gulp -- vscode-win32-x64-user-setup
 ```
