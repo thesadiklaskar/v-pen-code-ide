@@ -73,7 +73,16 @@ $remoteAddressRanges = @(
 $createdRules = @()
 foreach ($programPath in $programPaths) {
     $resolvedProgram = (Resolve-Path -LiteralPath $programPath -ErrorAction Stop).Path
-    $hash = (Get-FileHash -LiteralPath $resolvedProgram -Algorithm SHA256).Hash.Substring(0, 16).ToLowerInvariant()
+    # Hash the normalized executable path, not the binary contents, so reinstalling or
+    # updating V-Pen replaces the existing rule instead of creating stale duplicates.
+    $pathHash = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $pathBytes = [System.Text.Encoding]::UTF8.GetBytes($resolvedProgram.ToLowerInvariant())
+        $hash = ([System.BitConverter]::ToString($pathHash.ComputeHash($pathBytes))).Replace("-", "").Substring(0, 16).ToLowerInvariant()
+    }
+    finally {
+        $pathHash.Dispose()
+    }
     $ruleName = $rulePrefix + $hash
 
     $existing = Get-NetFirewallRule -Name $ruleName -ErrorAction SilentlyContinue
