@@ -102,8 +102,15 @@ product.win32x64AppId = '{{A7B1A9A1-0D9C-4D2E-9A54-0E4B8F6A1101}';
 product.win32arm64AppId = '{{A7B1A9A1-0D9C-4D2E-9A54-0E4B8F6A1102}';
 product.win32x64UserAppId = '{{A7B1A9A1-0D9C-4D2E-9A54-0E4B8F6A1103}';
 product.win32arm64UserAppId = '{{A7B1A9A1-0D9C-4D2E-9A54-0E4B8F6A1104}';
+product.version = version;
 product.voidVersion = version;
 product.voidRelease = release;
+delete product.tasConfig;
+delete product.aiConfig;
+delete product.settingsSearchUrl;
+delete product.updateUrl;
+delete product.downloadUrl;
+delete product.releaseNotesUrl;
 
 await fs.writeFile(productPath, `${JSON.stringify(product, null, '\t')}\n`);
 
@@ -219,6 +226,11 @@ telemetry = telemetry.slice(0, telemetryStart) + `export function getTelemetryLe
   // Product builds are locked to zero telemetry, including crash and error reporting.
   return TelemetryLevel.NONE;
 }` + telemetry.slice(telemetryEnd);
+const telemetryImport = telemetry.split(String.fromCharCode(10)).find(line => line.includes("from './telemetry.js'"));
+if (telemetryImport) {
+  telemetry = telemetry.replace(telemetryImport,
+    "import { ICustomEndpointTelemetryService, ITelemetryData, ITelemetryEndpoint, ITelemetryService, TelemetryLevel } from './telemetry.js';");
+}
 await fs.writeFile(telemetryPath, telemetry);
 
 // Keep offline-safe defaults while preserving explicit, user-initiated extension installs.
