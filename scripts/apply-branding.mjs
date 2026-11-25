@@ -617,6 +617,7 @@ await fs.writeFile(encryptionMainPath, encryptionMain);
 
 encryptionMain = encryptionMain.replace('PasswordStoreCLIOption, ', '');
 encryptionMain = encryptionMain.replace(/setUsePlainTextEncryption\(usePlainText: boolean\): void;\s*/, '');
+await fs.writeFile(encryptionMainPath, encryptionMain);
 
 
 const workspaceTrustPath = path.join(source, 'src/vs/workbench/services/workspaces/common/workspaceTrust.ts');
