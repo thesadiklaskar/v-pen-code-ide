@@ -18,6 +18,8 @@ V-Pen is a configurable development tool, not a certified security boundary. It 
 
 ### Workspace Trust security fix
 
+**Runtime support release blocker:** the packaged baseline uses Electron 34.3.2 (Chromium 132 and Node.js 20.18.3). Electron 34 reached end of support on 23 June 2025. Node.js 20 reached end of life in 2026. These runtimes no longer receive normal upstream security fixes. The Windows build toolchain also uses Node.js 20.18.2. Until the Electron/Node runtime, Chromium, native modules, and pinned editor dependencies are migrated to supported releases and regression-tested, V-Pen must be treated as an evaluation build—not a production-ready secure or military product.
+
 The pinned editor baseline predates the fix for CVE-2026-121663 (GHSA-x5cm-xmvw-73rv), a high-severity Workspace Trust bypass disclosed on 10 November 2026. The issue allowed a malformed workspace setting to hide the Workspace Trust enablement setting and cause a workspace to be treated as trusted; workspace-configured MCP servers could then start without a trust prompt. V-Pen backports the fail-closed check from the upstream fix and adds a regression test.
 
 This targeted backport is not equivalent to updating the entire editor platform. The pinned baseline is old and must receive a complete dependency, security-advisory, and platform update review before any high-assurance deployment.
