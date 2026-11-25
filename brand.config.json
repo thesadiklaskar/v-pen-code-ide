@@ -1,0 +1,8 @@
+{
+  "displayName": "YourBrand",
+  "slug": "yourbrand",
+  "publisher": "YourBrand",
+  "website": "https://github.com/WorkRCS/Voidpen",
+  "bundleIdentifierPrefix": "com.workrcs",
+  "version": "0.0.1"
+}

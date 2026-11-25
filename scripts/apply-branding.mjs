@@ -1,0 +1,127 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const source = path.join(root, 'upstream', 'void');
+const config = JSON.parse(await fs.readFile(path.join(root, 'brand.config.json'), 'utf8'));
+
+const displayName = String(config.displayName ?? '').trim();
+const slug = String(config.slug ?? '').trim().toLowerCase();
+const publisher = String(config.publisher ?? displayName).trim();
+const website = String(config.website ?? '').trim().replace(/\/$/, '');
+const version = String(config.version ?? '');
+
+if (!displayName || !publisher || !website) {
+  throw new Error('Set displayName, publisher, and website in brand.config.json.');
+}
+if (!/^[a-z0-9-]+$/.test(slug)) {
+  throw new Error('brand.config.json: slug must contain only lowercase letters, digits, and hyphens.');
+}
+if (version !== '0.0.1') {
+  throw new Error('The initial branded release must start at version 0.0.1.');
+}
+
+const iconPath = path.join(root, 'assets', 'brand.ico');
+const pngPath = path.join(root, 'assets', 'brand.png');
+for (const file of [iconPath, pngPath]) {
+  try {
+    await fs.access(file);
+  } catch {
+    throw new Error(`Missing required brand asset: ${path.relative(root, file)}`);
+  }
+}
+
+const productPath = path.join(source, 'product.json');
+const packagePath = path.join(source, 'package.json');
+const lockPath = path.join(source, 'package-lock.json');
+const product = JSON.parse(await fs.readFile(productPath, 'utf8'));
+const applicationName = slug;
+const shellName = displayName.length > 1
+  ? `${displayName[0]}&${displayName.slice(1)}`
+  : displayName;
+
+Object.assign(product, {
+  nameShort: displayName,
+  nameLong: displayName,
+  applicationName,
+  dataFolderName: `.${applicationName}`,
+  win32MutexName: `${applicationName}editor`,
+  serverApplicationName: `${applicationName}-server`,
+  serverDataFolderName: `.${applicationName}-server`,
+  tunnelApplicationName: `${applicationName}-tunnel`,
+  win32DirName: displayName,
+  win32NameVersion: displayName,
+  win32RegValueName: applicationName,
+  win32ShellNameShort: shellName,
+  win32TunnelServiceMutex: `${applicationName}-tunnelservice`,
+  win32TunnelMutex: `${applicationName}-tunnel`,
+  win32AppUserModelId: `${applicationName}.Editor`,
+  darwinBundleIdentifier: `${config.bundleIdentifierPrefix ?? 'com.workrcs'}.${applicationName}`,
+  linuxIconName: `${applicationName}-editor`,
+  urlProtocol: applicationName,
+  licenseUrl: 'https://github.com/WorkRCS/Voidpen/blob/main/THIRD_PARTY_NOTICES.md',
+  serverLicenseUrl: 'https://github.com/WorkRCS/Voidpen/blob/main/THIRD_PARTY_NOTICES.md',
+  reportIssueUrl: `${website}/issues/new`,
+  linkProtectionTrustedDomains: [website, 'https://github.com/WorkRCS/Voidpen']
+});
+
+// Use independent installer identities so this app does not collide with Void.
+product.win32x64AppId = '{{A7B1A9A1-0D9C-4D2E-9A54-0E4B8F6A1101}';
+product.win32arm64AppId = '{{A7B1A9A1-0D9C-4D2E-9A54-0E4B8F6A1102}';
+product.win32x64UserAppId = '{{A7B1A9A1-0D9C-4D2E-9A54-0E4B8F6A1103}';
+product.win32arm64UserAppId = '{{A7B1A9A1-0D9C-4D2E-9A54-0E4B8F6A1104}';
+delete product.voidVersion;
+delete product.voidRelease;
+
+await fs.writeFile(productPath, `${JSON.stringify(product, null, '\t')}\n`);
+
+const packageJson = JSON.parse(await fs.readFile(packagePath, 'utf8'));
+packageJson.name = applicationName;
+packageJson.version = version;
+await fs.writeFile(packagePath, `${JSON.stringify(packageJson, null, '\t')}\n`);
+
+const lock = JSON.parse(await fs.readFile(lockPath, 'utf8'));
+lock.name = applicationName;
+lock.version = version;
+if (lock.packages?.['']) {
+  lock.packages[''].name = applicationName;
+  lock.packages[''].version = version;
+}
+await fs.writeFile(lockPath, `${JSON.stringify(lock, null, 2)}\n`);
+
+const winResources = path.join(source, 'resources', 'win32');
+await fs.copyFile(iconPath, path.join(winResources, 'code.ico'));
+for (const filename of ['code_70x70.png', 'code_150x150.png', 'logo_cube_noshadow.png']) {
+  await fs.copyFile(pngPath, path.join(winResources, filename));
+}
+await fs.copyFile(pngPath, path.join(source, 'resources', 'linux', 'code.png'));
+
+const setupPath = path.join(source, 'build', 'win32', 'code.iss');
+let setup = await fs.readFile(setupPath, 'utf8');
+const replaceLine = (text, key, value) => text.replace(new RegExp(`^${key}=.*$`, 'm'), `${key}=${value}`);
+setup = replaceLine(setup, 'AppPublisher', publisher);
+setup = replaceLine(setup, 'AppPublisherURL', website);
+setup = replaceLine(setup, 'AppSupportURL', website);
+setup = replaceLine(setup, 'AppUpdatesURL', website);
+setup = replaceLine(setup, 'OutputBaseFilename', `{#ApplicationName}-Setup-{#Version}-{#Arch}`);
+const smallImage = Array(7).fill('{#RepoDir}\\resources\\win32\\inno-brand.bmp').join(',');
+setup = setup.replace(/^WizardSmallImageFile=.*$/m, `WizardSmallImageFile="${smallImage}"`);
+setup = setup.replaceAll('https://code.visualstudio.com', website);
+setup = setup.replaceAll('Visual Studio Code', displayName).replaceAll('VS Code', displayName);
+setup = setup.replaceAll('this is a // Void icon comment', 'Brand artwork is generated from the supplied image.');
+await fs.writeFile(setupPath, setup);
+
+const manifestPath = path.join(winResources, 'VisualElementsManifest.xml');
+let manifest = await fs.readFile(manifestPath, 'utf8');
+const xmlName = displayName.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+manifest = manifest.replace(/ShortDisplayName="[^"]*"/, `ShortDisplayName="${xmlName}"`);
+await fs.writeFile(manifestPath, manifest);
+
+const gulpPath = path.join(source, 'build', 'gulpfile.vscode.js');
+let gulpSource = await fs.readFile(gulpPath, 'utf8');
+gulpSource = gulpSource.replaceAll("'Microsoft Corporation'", JSON.stringify(publisher));
+gulpSource = gulpSource.replaceAll("'Copyright (C) 2022 Microsoft. All rights reserved'", JSON.stringify(`Copyright (C) ${new Date().getFullYear()} ${publisher}. All rights reserved`));
+await fs.writeFile(gulpPath, gulpSource);
+
+console.log(`Applied ${displayName} branding; product version is ${version}.`);

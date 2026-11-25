@@ -1,0 +1,3 @@
+[submodule "upstream/void"]
+	path = upstream/void
+	url = https://github.com/voideditor/void.git
