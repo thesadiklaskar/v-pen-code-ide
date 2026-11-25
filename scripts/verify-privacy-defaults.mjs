@@ -141,18 +141,31 @@ requireCheck(materialContribution?.path === './dist/material-icons.json', 'The b
 const materialExtensionRoot = path.join(source, 'extensions', 'material-icon-theme');
 const materialIconCount = (await fs.readdir(path.join(materialExtensionRoot, 'icons'))).filter(name => name.endsWith('.svg')).length;
 requireCheck(materialIconCount >= 800, 'The built-in Material Icon Theme must include the full SVG icon collection.');
-const iconDefinitions = materialIconManifest.iconDefinitions ?? {};
+let parsedMaterialIconManifest = null;
+try {
+  parsedMaterialIconManifest = JSON.parse(materialIconManifest);
+} catch (error) {
+  requireCheck(false, 'The built-in Material Icon Theme manifest must be valid JSON: ' + (error instanceof Error ? error.message : String(error)));
+}
+const materialManifest = parsedMaterialIconManifest ?? {};
+const iconDefinitions = materialManifest.iconDefinitions ?? {};
 requireCheck(Object.keys(iconDefinitions).length >= 500, 'The built-in Material Icon Theme manifest is missing its file/folder icon definitions.');
-requireCheck(!!materialIconManifest.fileExtensions?.go && !!materialIconManifest.fileExtensions?.sql && !!materialIconManifest.fileNames?.['go.mod'], 'The default icon manifest must cover Go, SQL and Go module files.');
-requireCheck(!!materialIconManifest.fileNames?.dockerfile && !!materialIconManifest.fileExtensions?.rb && !!materialIconManifest.folderNames?.['.git'], 'The default icon manifest must cover Docker, Ruby and Git folders.');
-const materialIconPathEntries = Object.values(iconDefinitions).map(definition => definition.iconPath).filter(Boolean);
+requireCheck(!!materialManifest.fileExtensions?.go && !!materialManifest.fileExtensions?.sql && !!materialManifest.fileNames?.['go.mod'], 'The default icon manifest must cover Go, SQL and Go module files.');
+requireCheck(!!materialManifest.fileNames?.dockerfile && !!materialManifest.fileExtensions?.rb && !!materialManifest.folderNames?.['.git'], 'The default icon manifest must cover Docker, Ruby and Git folders.');
+const materialIconPathEntries = Object.values(iconDefinitions)
+  .map(definition => definition?.iconPath)
+  .filter(relativeIconPath => typeof relativeIconPath === 'string' && relativeIconPath.length > 0);
+const materialManifestDirectory = path.dirname(path.join(materialExtensionRoot, 'dist', 'material-icons.json'));
 const materialIconPathChecks = await Promise.all(materialIconPathEntries.map(async relativeIconPath => {
-  const resolvedIconPath = path.resolve(path.dirname(path.join(materialExtensionRoot, 'dist', 'material-icons.json')), relativeIconPath);
+  const resolvedIconPath = path.resolve(materialManifestDirectory, relativeIconPath);
   const relativeToExtension = path.relative(materialExtensionRoot, resolvedIconPath);
-  if (!relativeToExtension || relativeToExtension.startsWith('..') || path.isAbsolute(relativeToExtension)) return false;
+  const escapesExtension = relativeToExtension === '..'
+    || relativeToExtension.startsWith('..' + path.sep)
+    || path.isAbsolute(relativeToExtension);
+  if (escapesExtension) return false;
   try { return (await fs.stat(resolvedIconPath)).isFile(); } catch { return false; }
 }));
-requireCheck(materialIconPathChecks.length > 500 && materialIconPathChecks.every(Boolean), 'Every built-in Material Icon Theme manifest path must resolve to a packaged local SVG asset.');
+requireCheck(materialIconPathEntries.length > 500 && materialIconPathChecks.length === materialIconPathEntries.length && materialIconPathChecks.every(Boolean), 'Every built-in Material Icon Theme manifest path must resolve to a packaged local SVG asset.');
 const materialThemeLicense = await fs.readFile(path.join(materialExtensionRoot, 'LICENSE'), 'utf8');
 requireCheck(materialThemeLicense.includes('The MIT License (MIT)') && materialThemeLicense.includes('Material Extensions'), 'The bundled icon theme must retain its upstream MIT copyright and license text.');
 const materialRuntimeSource = await Promise.all([
