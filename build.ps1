@@ -155,12 +155,12 @@ if (-not $vs2022InstallPath) {
 }
 
 $requiredVs2022Components = @(
-    "Microsoft.VisualStudio.Workload.NativeDesktop",
-    "Microsoft.VisualStudio.Workload.Node",
+    "Microsoft.VisualStudio.Component.VC.CoreIde",
     "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
     "Microsoft.VisualStudio.Component.VC.Runtimes.x86.x64.Spectre",
     "Microsoft.VisualStudio.Component.VC.ATL.Spectre",
-    "Microsoft.VisualStudio.Component.VC.ATLMFC.Spectre"
+    "Microsoft.VisualStudio.Component.VC.ATLMFC.Spectre",
+    "Microsoft.VisualStudio.Component.Node.Tools"
 )
 
 function Get-MissingVs2022Components {
@@ -188,7 +188,9 @@ if ($missingVs2022Components.Count -gt 0) {
     $installerArguments = @(
         "modify",
         "--installPath",
-        ('"{0}"' -f $vs2022InstallPath)
+        ('"{0}"' -f $vs2022InstallPath),
+        "--add", "Microsoft.VisualStudio.Workload.NativeDesktop",
+        "--add", "Microsoft.VisualStudio.Workload.Node"
     )
     foreach ($componentId in $missingVs2022Components) {
         $installerArguments += @("--add", $componentId)
