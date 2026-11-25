@@ -402,6 +402,23 @@ await patchVisibleCopy('src/vs/workbench/contrib/welcomeGettingStarted/browser/g
   ['"Editing evolved"', '"Code. Build. Innovate."']
 ]);
 
+// Put the supplied V-Pen artwork directly in the Welcome header. This avoids
+// depending on an upstream product icon alias or a CSS-relative asset URL.
+const welcomeHeaderPath = path.join(source, 'src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts');
+let welcomeHeaderSource = await fs.readFile(welcomeHeaderPath, 'utf8');
+const welcomeHeaderAnchor = "\t\tconst header = $('.header', {},";
+const welcomeLogoData = (await fs.readFile(pngPath)).toString('base64');
+if (!welcomeHeaderSource.includes('vpen-welcome-brand-logo')) {
+  if (!welcomeHeaderSource.includes(welcomeHeaderAnchor)) {
+    throw new Error('Could not locate the Welcome page header for the supplied V-Pen logo.');
+  }
+  welcomeHeaderSource = welcomeHeaderSource.replace(
+    welcomeHeaderAnchor,
+    `${welcomeHeaderAnchor}\n\t\t\t$('img.vpen-welcome-brand-logo', { src: 'data:image/png;base64,${welcomeLogoData}', alt: '${displayName} logo' }),`
+  );
+}
+await fs.writeFile(welcomeHeaderPath, welcomeHeaderSource);
+
 const welcomeCssPath = path.join(source, 'src/vs/workbench/contrib/welcomeGettingStarted/browser/media/gettingStarted.css');
 let welcomeCss = await fs.readFile(welcomeCssPath, 'utf8');
 const welcomeBrandCss = `
@@ -416,13 +433,12 @@ const welcomeBrandCss = `
   align-self: end;
   padding-bottom: 14px;
 }
-.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories > .gettingStartedCategoriesContainer > .header::before {
-  content: "";
+.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories > .gettingStartedCategoriesContainer > .header > img.vpen-welcome-brand-logo {
   display: block;
   width: 76px;
   height: 76px;
   margin: 0 auto 10px;
-  background: url('../../../../browser/media/void-icon-sm.png') center / contain no-repeat;
+  object-fit: contain;
   filter: drop-shadow(0 0 18px rgba(126, 75, 255, 0.28));
 }
 .monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories > .gettingStartedCategoriesContainer > .header h1.product-name {
