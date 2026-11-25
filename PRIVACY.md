@@ -1,33 +1,34 @@
 # Privacy and network behavior
 
-Voidpen is configured to avoid product-owned analytics and background network activity by default.
+V-Pen disables product-owned telemetry and background update activity by default. This does not make the editor an offline sandbox.
 
-## Disabled in the product build
+## Disabled by default
 
-- Product usage telemetry, error telemetry, and crash telemetry are disabled at the product level and at the telemetry gate.
-- The upstream analytics client is replaced with a no-op implementation. Its machine identifiers are not generated for analytics, and its periodic heartbeat is removed.
-- The upstream automatic update checker is disabled.
-- Standard application update checks and background extension update checks default to off.
-- Extension recommendations default to hidden.
-- No public extension marketplace is configured. The application does not contact the Microsoft marketplace or a public registry to search for extensions.
+- Product usage telemetry, error telemetry, and crash/error reporting are disabled in the product configuration and telemetry gate.
+- The product analytics client is replaced with a no-op implementation.
+- Product-owned automatic update checks are disabled.
+- Background extension update checks and auto-update default to off.
+- AI model auto-discovery at startup defaults to off; users can still configure and use providers manually.
 
-## Network activity that can still happen
+## Marketplace and AI network requests
 
-This is not an offline sandbox, and the editor cannot guarantee that no code will ever make a network request.
+- Extension search and installation use the Open VSX registry at https://open-vsx.org. Search and downloads require network access.
+- The upstream agentic AI workflow and provider choices remain available. When a cloud provider is selected, prompts and whatever source-code/context the editor sends to that provider leave the device and are processed under that provider's terms.
+- Local inference servers such as Ollama, LM Studio, or vLLM can keep inference local when they are hosted on the same machine and configured to listen only on loopback. A remote or LAN endpoint sends data over the network.
+- MCP servers and tools remain available for compatibility with the agentic workflow. An MCP server can run local programs, read files available to the user, and make its own network requests.
+- Installed extensions run with the current user's permissions. They can read and write accessible files, start processes, and make network requests. Disabling product telemetry does not control extension-authored traffic.
+- Cloning and building V-Pen downloads source code and dependencies from GitHub and package registries.
 
-- Installing an approved local `.vsix` package does not require a marketplace request. A private extension registry can be configured in `brand.config.json` when an organisation operates one.
-- Installed extensions run with the current user's permissions. An extension can read and write files available to that user, start processes, and make network requests. Product telemetry settings cannot prevent extension-authored traffic.
-- A remote AI provider receives prompts and any context sent to that provider. Do not configure cloud AI credentials for confidential projects. Use a local inference server, such as a loopback-only model endpoint, when local-only processing is required.
-- Cloning the source and running the build downloads source and npm dependencies from GitHub and the npm registry. These are build-time requests, not product telemetry.
+## Strict offline use
 
-## Strictly isolated deployments
+For code that must not leave the workstation:
 
-For sensitive or regulated work:
+1. Use a local model hosted on the same computer, or disable AI assistance.
+2. Install only reviewed, hash-verified VSIX packages from an offline transfer process before disconnecting.
+3. Review and disable extensions and MCP tools that do not need to run.
+4. Run scripts/enable-strict-offline-mode.ps1 as Administrator to add a Windows Firewall rule that blocks all outbound network traffic from every application on that Windows machine. This also disables Open VSX, cloud AI, Git, browsers, and all other network applications.
+5. To remove only the rule created by V-Pen, run scripts/disable-strict-offline-mode.ps1 as Administrator.
 
-1. Install only approved VSIX packages from an offline transfer process, or configure a reviewed internal registry.
-2. Do not configure remote AI providers. Use only a locally hosted model endpoint or disable AI features.
-3. Apply an operating-system or network-level outbound deny/allow policy to the full application environment, including extension-host and child processes. An application preference is not a security boundary.
-4. Use a dedicated, restricted OS account or isolated VM. Review every extension and external tool before it is allowed to execute.
-5. For an air-gapped deployment, build and stage all dependencies and extensions before disconnecting the machine.
+The firewall scripts are Windows-specific. Linux and macOS deployments need equivalent host firewall/network policy. For stronger isolation use an offline machine or a properly configured air-gapped VM/container and validate that extensions, subprocesses, language servers, debuggers, and tools cannot reach the network.
 
-No software-only branding change can guarantee that third-party extensions, external tools, or user-configured services will never transmit data. Voidpen has not been independently audited or certified for military, classified, or safety-critical use.
+No application preference can guarantee that third-party extensions, MCP servers, terminal programs, or user-configured tools will never transmit data. V-Pen has not been independently security-audited or certified for military, classified, or safety-critical use.
