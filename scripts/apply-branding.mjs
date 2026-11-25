@@ -482,7 +482,7 @@ if (feedbackStart >= 0) {
   if (feedbackEnd > feedbackStart) {
     const feedbackBlock = telemetrySettings.slice(feedbackStart, feedbackEnd);
     telemetrySettings = telemetrySettings.slice(0, feedbackStart) +
-      feedbackBlock.replace("'default': true", "'default': false") +
+      feedbackBlock.replace("default: true", "default: false") +
       telemetrySettings.slice(feedbackEnd);
   }
 }
