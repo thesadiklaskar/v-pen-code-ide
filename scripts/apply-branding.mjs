@@ -277,6 +277,14 @@ const patchVisibleCopy = async (relativePath, replacements) => {
   await fs.writeFile(filename, contents);
 };
 
+await patchVisibleCopy('src/vs/workbench/contrib/void/electron-main/mcpChannel.ts', [
+  ['Void sendLLM: command ', `${displayName} sendLLM: command `]
+]);
+
+await patchVisibleCopy('src/vs/workbench/contrib/void/browser/voidUpdateActions.ts', [
+  ['Void Update ', `${displayName} Update `]
+]);
+
 await patchVisibleCopy('src/vs/workbench/contrib/void/browser/quickEditActions.ts', [
   ['Void: Quick Edit', `${displayName}: Quick Edit`]
 ]);
