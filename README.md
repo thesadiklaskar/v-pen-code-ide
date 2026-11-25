@@ -16,6 +16,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 
 The build script bootstraps an isolated npm 11.21.2 toolchain under `.build-tools\npm`; it does not replace the npm installation managed by NVM. This npm release includes node-gyp 12.4.0, which recognises Visual Studio 2026 (18.x). Node.js remains pinned to 20.18.2.
 
+For Visual Studio 2026, the local build script sets `SpectreMitigation=false` only in the build process to work around MSB8040 from generated node-gyp projects. It does not change machine-wide or user-wide Visual Studio settings.
+
 The installer is copied to:
 
 `dist\voidpen-Setup-0.0.1-x64.exe`
