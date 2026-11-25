@@ -10,60 +10,80 @@ if (-not (Test-Path $sourceImage)) {
 }
 
 Add-Type -AssemblyName System.Drawing
-Add-Type -TypeDefinition @"
-using System;
-using System.Runtime.InteropServices;
-public static class VoidpenNativeIcon {
-    [DllImport("user32.dll", SetLastError = true)]
-    public static extern bool DestroyIcon(IntPtr handle);
-}
-"@
-
 $image = [System.Drawing.Image]::FromFile($sourceImage)
-$bitmap = New-Object System.Drawing.Bitmap 55, 55
-$graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-$iconBitmap = New-Object System.Drawing.Bitmap 256, 256
-$iconGraphics = [System.Drawing.Graphics]::FromImage($iconBitmap)
+$smallBitmap = New-Object System.Drawing.Bitmap 55, 55
+$smallGraphics = [System.Drawing.Graphics]::FromImage($smallBitmap)
+$iconSizes = @(16, 32, 48, 64, 128, 256)
+$iconFrames = New-Object 'System.Collections.Generic.List[byte[]]'
 
 try {
-    foreach ($surface in @($graphics, $iconGraphics)) {
-        $surface.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-        $surface.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
-        $surface.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
-    }
+    $smallGraphics.Clear([System.Drawing.Color]::White)
+    $smallGraphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $smallGraphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
+    $smallGraphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+    $smallGraphics.DrawImage($image, 0, 0, 55, 55)
+    $smallBitmap.Save($targetImage, [System.Drawing.Imaging.ImageFormat]::Bmp)
 
-    $graphics.Clear([System.Drawing.Color]::White)
-    $graphics.DrawImage($image, 0, 0, 55, 55)
-    $bitmap.Save($targetImage, [System.Drawing.Imaging.ImageFormat]::Bmp)
-
-    $iconGraphics.Clear([System.Drawing.Color]::Transparent)
-    $iconGraphics.DrawImage($image, 0, 0, 256, 256)
-    $nativeIconHandle = $iconBitmap.GetHicon()
-    try {
-        $icon = [System.Drawing.Icon]::FromHandle($nativeIconHandle)
-        $iconStream = [System.IO.File]::Create($iconPath)
+    foreach ($size in $iconSizes) {
+        $frame = New-Object System.Drawing.Bitmap $size, $size
+        $frameGraphics = [System.Drawing.Graphics]::FromImage($frame)
+        $memoryStream = New-Object System.IO.MemoryStream
         try {
-            $icon.Save($iconStream)
+            $frameGraphics.Clear([System.Drawing.Color]::Transparent)
+            $frameGraphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+            $frameGraphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
+            $frameGraphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+            $frameGraphics.DrawImage($image, 0, 0, $size, $size)
+            $frame.Save($memoryStream, [System.Drawing.Imaging.ImageFormat]::Png)
+            $iconFrames.Add($memoryStream.ToArray())
         }
         finally {
-            $iconStream.Dispose()
+            $memoryStream.Dispose()
+            $frameGraphics.Dispose()
+            $frame.Dispose()
+        }
+    }
+
+    # Write a standards-compliant multi-resolution ICO with PNG-compressed frames.
+    $iconStream = [System.IO.File]::Create($iconPath)
+    $writer = New-Object System.IO.BinaryWriter($iconStream)
+    try {
+        $writer.Write([UInt16]0)                 # reserved
+        $writer.Write([UInt16]1)                 # icon resource
+        $writer.Write([UInt16]$iconFrames.Count) # image count
+
+        $imageOffset = 6 + (16 * $iconFrames.Count)
+        for ($index = 0; $index -lt $iconFrames.Count; $index++) {
+            $size = $iconSizes[$index]
+            $dimension = if ($size -eq 256) { 0 } else { $size }
+            $writer.Write([byte]$dimension)            # width
+            $writer.Write([byte]$dimension)            # height
+            $writer.Write([byte]0)                     # palette size
+            $writer.Write([byte]0)                     # reserved
+            $writer.Write([UInt16]1)                    # color planes
+            $writer.Write([UInt16]32)                   # bits per pixel
+            $writer.Write([UInt32]$iconFrames[$index].Length)
+            $writer.Write([UInt32]$imageOffset)
+            $imageOffset += $iconFrames[$index].Length
+        }
+
+        foreach ($frameBytes in $iconFrames) {
+            $writer.Write($frameBytes)
         }
     }
     finally {
-        [VoidpenNativeIcon]::DestroyIcon($nativeIconHandle) | Out-Null
+        $writer.Dispose()
     }
 
-    # Do not ship the upstream-branded installer artwork.
-    $oldVoidImage = Join-Path $repoRoot "upstream\void\resources\win32\inno-void.bmp"
-    if (Test-Path $oldVoidImage) { Remove-Item $oldVoidImage -Force }
+    # Do not ship the original upstream-branded installer bitmap.
+    $oldBrandImage = Join-Path $repoRoot "upstream\void\resources\win32\inno-void.bmp"
+    if (Test-Path $oldBrandImage) { Remove-Item $oldBrandImage -Force }
 }
 finally {
-    $graphics.Dispose()
-    $iconGraphics.Dispose()
-    $bitmap.Dispose()
-    $iconBitmap.Dispose()
+    $smallGraphics.Dispose()
+    $smallBitmap.Dispose()
     $image.Dispose()
 }
 
-Write-Host "Prepared application icon: $iconPath"
+Write-Host "Prepared multi-resolution application icon: $iconPath"
 Write-Host "Prepared installer artwork: $targetImage"
