@@ -165,18 +165,20 @@ await fs.writeFile(workbenchLogoPath,
   `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><image width="1024" height="1024" href="data:image/png;base64,${logoData}" /></svg>\n`);
 
 
+
 const firstPartyLicense = await fs.readFile(path.join(root, 'LICENSE'), 'utf8');
+const rtfSlash = String.fromCharCode(92);
 const escapeRtfText = value => value
-  .replaceAll('\\\\', '\\\\\\\\')
-  .replaceAll('{', '\\\\{')
-  .replaceAll('}', '\\\\}')
+  .replaceAll(rtfSlash, rtfSlash + rtfSlash)
+  .replaceAll('{', rtfSlash + '{')
+  .replaceAll('}', rtfSlash + '}')
   .split(String.fromCharCode(10))
-  .map(line => line.length === 0 ? '\\\\par' : line + '\\\\par')
+  .map(line => line.replace(/\\r$/, '') + rtfSlash + 'par')
   .join(String.fromCharCode(10));
 const licenseRtf = [
-  '{\\\\rtf1\\\\ansi\\\\deff0',
-  '{\\\\fonttbl{\\\\f0\\\\fswiss Arial;}}',
-  '\\\\viewkind4\\\\uc1\\\\f0\\\\fs20',
+  rtfSlash + 'rtf1' + rtfSlash + 'ansi' + rtfSlash + 'deff0',
+  '{' + rtfSlash + 'fonttbl{' + rtfSlash + 'f0' + rtfSlash + 'fswiss Arial;}}',
+  rtfSlash + 'viewkind4' + rtfSlash + 'uc1' + rtfSlash + 'f0' + rtfSlash + 'fs20',
   escapeRtfText(firstPartyLicense),
   '}'
 ].join(String.fromCharCode(10));
@@ -518,13 +520,15 @@ finalProduct.linkProtectionTrustedDomains = [
 await fs.writeFile(productPath, `${JSON.stringify(finalProduct, null, String.fromCharCode(9))}${String.fromCharCode(10)}`);
 
 
+
 const workspaceTrustPath = path.join(source, 'src/vs/workbench/services/workspaces/common/workspaceTrust.ts');
 let workspaceTrust = await fs.readFile(workspaceTrustPath, 'utf8');
 const vulnerableTrustReturn = 'return !!this.configurationService.getValue(WORKSPACE_TRUST_ENABLED);';
+const tab = String.fromCharCode(9);
 const hardenedTrustReturn = [
   'const enabled = this.configurationService.getValue(WORKSPACE_TRUST_ENABLED);',
   "return typeof enabled === 'boolean' ? enabled : true;"
-].join(String.fromCharCode(10) + '\\t\\t');
+].join(String.fromCharCode(10) + tab + tab);
 if (workspaceTrust.includes(vulnerableTrustReturn)) {
   workspaceTrust = workspaceTrust.replace(vulnerableTrustReturn, hardenedTrustReturn);
 } else if (!workspaceTrust.includes("return typeof enabled === 'boolean' ? enabled : true;")) {
@@ -534,27 +538,27 @@ await fs.writeFile(workspaceTrustPath, workspaceTrust);
 
 const workspaceTrustTestPath = path.join(source, 'src/vs/workbench/services/workspaces/test/common/workspaceTrust.test.ts');
 let workspaceTrustTest = await fs.readFile(workspaceTrustTestPath, 'utf8');
-const trustRegressionName = "test('workspace trust stays enabled when the setting value is missing or not a boolean'";
+const trustRegressionName = "workspace trust stays enabled when the setting value is missing or not a boolean";
 if (!workspaceTrustTest.includes(trustRegressionName)) {
-  const testAnchor = "\\t\\ttest('workspace trust disabled (--disable-workspace-trust)', () => {";
+  const testAnchor = tab + tab + "test('workspace trust disabled (--disable-workspace-trust)', () => {";
   const regressionTest = [
-    "\\t\\ttest('workspace trust stays enabled when the setting value is missing or not a boolean', async () => {",
-    "\\t\\t\\tconst settings = [",
-    "\\t\\t\\t\\t{ workspace: { trust: undefined } },",
-    "\\t\\t\\t\\t{ workspace: { trust: 'x' } },",
-    "\\t\\t\\t\\t{ workspace: 'x' },",
-    "\\t\\t\\t\\t{ workspace: { trust: { enabled: 'x' } } },",
-    "\\t\\t\\t\\t{ workspace: { trust: { enabled: 0 } } },",
-    "\\t\\t\\t\\t{ workspace: { trust: { enabled: null } } },",
-    "\\t\\t\\t\\t{ workspace: { trust: { enabled: { x: 1 } } } }",
-    "\\t\\t\\t];",
-    "\\t\\t\\tfor (const value of settings) {",
-    "\\t\\t\\t\\tawait configurationService.setUserConfiguration('security', value);",
-    "\\t\\t\\t\\tconst testObject = store.add(instantiationService.createInstance(WorkspaceTrustEnablementService));",
-    "\\t\\t\\t\\tassert.strictEqual(testObject.isWorkspaceTrustEnabled(), true, JSON.stringify(value));",
-    "\\t\\t\\t}",
-    "\\t\\t});",
-    ""
+    tab + tab + "test('" + trustRegressionName + "', async () => {",
+    tab + tab + tab + 'const settings = [',
+    tab + tab + tab + tab + '{ workspace: { trust: undefined } },',
+    tab + tab + tab + tab + "{ workspace: { trust: 'x' } },",
+    tab + tab + tab + tab + "{ workspace: 'x' },",
+    tab + tab + tab + tab + "{ workspace: { trust: { enabled: 'x' } } },",
+    tab + tab + tab + tab + '{ workspace: { trust: { enabled: 0 } } },',
+    tab + tab + tab + tab + '{ workspace: { trust: { enabled: null } } },',
+    tab + tab + tab + tab + '{ workspace: { trust: { enabled: { x: 1 } } } }',
+    tab + tab + tab + '];',
+    tab + tab + tab + 'for (const value of settings) {',
+    tab + tab + tab + tab + "await configurationService.setUserConfiguration('security', value);",
+    tab + tab + tab + tab + 'const testObject = store.add(instantiationService.createInstance(WorkspaceTrustEnablementService));',
+    tab + tab + tab + tab + 'assert.strictEqual(testObject.isWorkspaceTrustEnabled(), true, JSON.stringify(value));',
+    tab + tab + tab + '}',
+    tab + tab + '});',
+    ''
   ].join(String.fromCharCode(10));
   if (!workspaceTrustTest.includes(testAnchor)) {
     throw new Error('Workspace Trust regression-test insertion point was not found.');
