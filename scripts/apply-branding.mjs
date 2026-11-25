@@ -97,6 +97,12 @@ for (const filename of ['code_70x70.png', 'code_150x150.png', 'logo_cube_noshado
 }
 await fs.copyFile(pngPath, path.join(source, 'resources', 'linux', 'code.png'));
 
+const voidIcons = path.join(source, 'void_icons');
+await fs.copyFile(iconPath, path.join(voidIcons, 'code.ico'));
+for (const filename of ['cubecircled.png', 'logo_cube_noshadow.png', 'slice_of_void.png']) {
+  await fs.copyFile(pngPath, path.join(voidIcons, filename));
+}
+
 const setupPath = path.join(source, 'build', 'win32', 'code.iss');
 let setup = await fs.readFile(setupPath, 'utf8');
 const replaceLine = (text, key, value) => text.replace(new RegExp(`^${key}=.*$`, 'm'), `${key}=${value}`);
