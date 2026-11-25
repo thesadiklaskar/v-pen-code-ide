@@ -82,7 +82,7 @@ The current Windows x64 packaging pipeline uses Electron 34.3.2, Node.js 20.18.2
 
 The maintained installer pipeline currently targets Windows x64. The underlying editor source contains platform-specific components, but V-Pen Linux and macOS installers have not been validated by this packaging pipeline.
 
-**Security release status:** Electron 34 reached end of support on 23 June 2025, and the Node.js 20 line used by this build reached end of life in 2026. The packaged runtime must be upgraded to a supported Electron/Chromium/Node line, with native modules and agentic workflows retested, before the product is considered for production, defence, or high-assurance deployment.
+**Security release status:** Electron 34 reached end of support on 23 June 2025, and the Node.js 20 line used by this build reached end of life on 30 April 2026. The packaged runtime must be upgraded to a supported Electron/Chromium/Node line, with native modules and agentic workflows retested, before the product is considered for production, defence, or high-assurance deployment.
 
 ## What distinguishes V-Pen
 
