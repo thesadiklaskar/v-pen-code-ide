@@ -5,7 +5,7 @@
 - Application telemetry, crash reporting, and product-owned analytics are disabled.
 - The editor's product update path and automatic update checks are disabled.
 - Extension auto-updates are disabled by default; approved updates should be installed from a separately reviewed source.
-- Extension discovery points to Open VSX rather than the Microsoft marketplace.
+- No public extension marketplace is configured. Extensions can be installed from reviewed local VSIX packages or an organisation-managed registry.
 - Existing extension-host, language-server, debugger, terminal, and editor execution behavior is retained for compatibility.
 
 ## Extension and workspace safety
