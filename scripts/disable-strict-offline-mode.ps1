@@ -2,7 +2,7 @@
 #requires -RunAsAdministrator
 $ErrorActionPreference = "Stop"
 
-$ruleName = "Voidpen.StrictOffline.Outbound"
+$ruleName = "VPen.StrictOffline.Outbound"
 
 if (-not (Get-Command Remove-NetFirewallRule -ErrorAction SilentlyContinue)) {
     throw "Windows Defender Firewall PowerShell cmdlets are unavailable. Install or enable the NetSecurity module."
@@ -11,8 +11,8 @@ if (-not (Get-Command Remove-NetFirewallRule -ErrorAction SilentlyContinue)) {
 $existingRule = Get-NetFirewallRule -Name $ruleName -ErrorAction SilentlyContinue
 if ($existingRule) {
     $existingRule | Remove-NetFirewallRule
-    Write-Host "Voidpen strict offline rule removed. Outbound traffic is now governed by the remaining Windows Firewall rules and profile policy." -ForegroundColor Green
+    Write-Host "V-Pen strict offline rule removed. Outbound traffic is now governed by the remaining Windows Firewall rules and profile policy." -ForegroundColor Green
 }
 else {
-    Write-Host "No Voidpen strict offline rule was found; no firewall settings were changed." -ForegroundColor Yellow
+    Write-Host "No V-Pen strict offline rule was found; no firewall settings were changed." -ForegroundColor Yellow
 }
