@@ -55,6 +55,10 @@ jobs:
         working-directory: upstream/void
         run: npm run gulp -- vscode-win32-x64
 
+      - name: Prepare Inno Setup updater tools
+        working-directory: upstream/void
+        run: npm run gulp -- vscode-win32-x64-inno-updater
+
       - name: Create user setup executable
         working-directory: upstream/void
         run: npm run gulp -- vscode-win32-x64-user-setup
