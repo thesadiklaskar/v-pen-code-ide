@@ -20,6 +20,10 @@ try {
     $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
     $graphics.DrawImage($image, 0, 0, 55, 55)
     $bitmap.Save($targetImage, [System.Drawing.Imaging.ImageFormat]::Bmp)
+
+    # Remove the original Void-branded bitmap so it is not carried into the app package.
+    $oldVoidImage = Join-Path $repoRoot "upstream\\void\\resources\\win32\\inno-void.bmp"
+    if (Test-Path $oldVoidImage) { Remove-Item $oldVoidImage -Force }
 }
 finally {
     $graphics.Dispose()
