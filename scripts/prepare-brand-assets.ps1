@@ -22,7 +22,7 @@ try {
     $bitmap.Save($targetImage, [System.Drawing.Imaging.ImageFormat]::Bmp)
 
     # Remove the original Void-branded bitmap so it is not carried into the app package.
-    $oldVoidImage = Join-Path $repoRoot "upstream\\void\\resources\\win32\\inno-void.bmp"
+    $oldVoidImage = Join-Path $repoRoot "upstream\void\resources\win32\inno-void.bmp"
     if (Test-Path $oldVoidImage) { Remove-Item $oldVoidImage -Force }
 }
 finally {
