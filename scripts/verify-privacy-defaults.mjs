@@ -154,6 +154,8 @@ requireCheck(welcomeCss.includes(`background-image: url('${welcomeLogoDataUri}')
 requireCheck(welcomeCss.includes('.header > img.vpen-welcome-brand-logo'), 'Welcome page must style the explicit V-Pen brand image, not an upstream product icon.');
 const logoFiles = [
   'src/vs/workbench/browser/media/void-icon-sm.png',
+  'src/vs/workbench/browser/parts/editor/media/void_cube_noshadow.png',
+  'src/vs/workbench/browser/parts/editor/media/slice_of_void.png',
   'resources/win32/logo_cube_noshadow.png',
   'resources/win32/code_70x70.png',
   'resources/win32/code_150x150.png',
