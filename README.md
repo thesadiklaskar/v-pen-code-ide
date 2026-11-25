@@ -1,12 +1,12 @@
-# Voidpen
+# V-Pen
 
-Voidpen is a Windows-first desktop programming environment for software development, engineering, and scientific work. It retains a professional editor layout, keyboard workflow, terminal, debugger, language services, and extension host.
+V-Pen is a desktop development environment for software engineering, research, and general programming. It includes the editor, integrated terminal, debugger, language services, extension host, and agentic AI coding workflows.
 
 ## Build a Windows installer
 
-Requirements: Windows 10/11 x64, Git, Node.js 20.18.2, Python, and Visual Studio 2022 Community (recommended by the pinned upstream source).
+Requirements: Windows 10/11 x64, Git, Node.js 20.18.2, Python, and Visual Studio 2022 Community.
 
-Clone the repository with its pinned source tree:
+Clone this repository and its pinned source tree:
 
 ```powershell
 git clone --recurse-submodules https://github.com/WorkRCS/Voidpen.git
@@ -14,28 +14,40 @@ cd Voidpen
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-The build script keeps an isolated npm 11.21.2 / node-gyp 12.4.0 toolchain under `.build-tools\npm`, without changing the npm installation managed by NVM. It explicitly selects the Visual Studio 2022 v143 toolset for native modules, matching the pinned upstream source. Native addon lifecycle scripts run sequentially during `npm ci` to avoid Windows MSBuild file-lock races when multiple addons share `node-addon-api` build outputs. Before Inno Setup runs, the build also invokes the upstream `vscode-win32-x64-inno-updater` task, which copies `inno_updater.exe` and `vcruntime140.dll` into the packaged `tools` directory.
+The build script keeps an isolated npm 11.21.2 / node-gyp 12.4.0 toolchain under `.build-tools\npm`, without changing the npm installation managed by NVM. It selects the Visual Studio 2022 v143 toolset for native modules. Native addon lifecycle scripts run sequentially during `npm ci` to avoid Windows MSBuild file-lock races. The build prepares the Inno Setup updater files before packaging. It also resets generated changes inside the pinned source submodule before applying the V-Pen branding/privacy patch, so repeated builds do not accumulate old patches.
 
-The script detects Visual Studio 2022 Community even when it was installed without workloads. If components are missing, it launches Visual Studio Installer with elevation and adds **Desktop development with C++**, **Node.js development**, the v143 x64/x86 compiler, and the required Spectre-mitigated MSVC, ATL, and MFC libraries. Visual Studio 2026 can remain installed; it is not selected for this build.
+The script detects Visual Studio 2022 Community even when installed without workloads. If components are missing, it launches Visual Studio Installer with elevation and adds **Desktop development with C++**, **Node.js development**, the v143 x64/x86 compiler, and the required Spectre-mitigated MSVC, ATL, and MFC libraries. Visual Studio 2026 can remain installed; it is not selected for this build.
 
 The installer is copied to:
 
-`dist\voidpen-Setup-0.0.1-x64.exe`
+`dist\v-pen-Setup-0.0.1-x64.exe`
 
 You can also build from **Actions → Windows installer → Run workflow**. The workflow uploads the setup executable as an artifact.
 
-## Brand assets
+## Brand and Welcome page
 
-The supplied `assets/brand.png` is used as the application artwork. `scripts/prepare-brand-assets.ps1` reads it without modifying the image and generates a multi-resolution Windows ICO plus installer artwork. The branding step changes application icon resources only; the upstream welcome art and other in-app imagery remain unchanged.
+The application identity is configured in `brand.config.json`. The supplied `assets/brand.png` is used for the app icon, product mark, and the Welcome page. The Welcome page shows the V-Pen name and **Code. Build. Innovate.** while leaving the editor layout and generic language/file icons unchanged.
 
-Change the display name, publisher, version, and optional internal extension registry in `brand.config.json`. The first release is `0.0.1` / `0001`.
+Change the display name, publisher, version, bundle identifier, and extension registry in `brand.config.json`. The first release is `0.0.1` / `0001`.
 
-## Privacy defaults
+## Extensions
 
-Product telemetry, crash reporting, product analytics, automatic update checks, and public extension marketplace access are disabled in the default build. Extensions remain supported and can be installed from approved local `.vsix` packages. A private, organisation-managed extension registry can be configured when required.
+The default extension gallery is [Open VSX](https://open-vsx.org/), the compatible registry intended for VS Code-derived editors. Search and install extensions in the Extensions view; local `.vsix` packages are also supported. Microsoft’s Visual Studio Marketplace is not configured because Microsoft restricts its use to its own Visual Studio product family. Some extensions published only to the Microsoft Marketplace will therefore not appear in Open VSX.
 
-Installed extensions and configured remote AI providers can still make their own network requests. For sensitive work, use reviewed extensions and local model endpoints, and apply your organisation's outbound network allowlist or offline workstation policy. See [SECURITY.md](SECURITY.md) and [PRIVACY.md](PRIVACY.md).
+## Privacy and network behavior
 
-## Source notices
+V-Pen product telemetry, crash/error reporting, background product analytics, and automatic product updates are disabled. Extension background auto-update/checks default off. The agentic AI provider setup, cloud/local model choices, MCP support, tools, and multi-file editing remain available.
 
-Open-source licenses, copyright headers, and required third-party notices are retained. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Network behavior is explicit:
+- Extension search/install contacts Open VSX to retrieve extension metadata and packages.
+- A selected cloud AI provider receives the prompt and the code/context the user chooses to send to it. Use a local model for code that must stay on the device.
+- Extensions and configured MCP tools run with the user's permissions and may access files or make network requests.
+- Building the project downloads source/dependencies from GitHub and package registries.
+
+For a machine that must not send any outbound traffic, run `scripts\enable-strict-offline-mode.ps1` as Administrator. This adds a machine-wide Windows Firewall outbound block; it also disables Marketplace access, cloud AI, Git, browsers, and all other network apps. Remove only that rule with `scripts\disable-strict-offline-mode.ps1`. This is an OS-wide control, not an application toggle.
+
+See [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md). V-Pen has not been independently security-audited or certified for military, classified, or safety-critical use.
+
+## Forking and legal notices
+
+The source is pinned as a submodule and can be cloned, modified, and rebuilt under its applicable open-source licenses. Product branding can be changed through `brand.config.json` and the brand asset. Required upstream copyright headers, license texts, attribution, and third-party notices are retained; branding changes do not transfer ownership of the underlying editor code. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
