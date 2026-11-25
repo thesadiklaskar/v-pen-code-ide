@@ -1,0 +1,9 @@
+# Locally generated Windows branding and build output
+/assets/brand.ico
+/dist/
+
+# Local editor and build state
+.DS_Store
+Thumbs.db
+*.user
+*.suo
