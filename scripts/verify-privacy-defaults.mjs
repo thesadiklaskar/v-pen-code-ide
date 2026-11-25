@@ -67,6 +67,14 @@ const [
   workspaceTrustTest,
   installerConfig,
   encryptionMain,
+  editorGroupCss,
+  linuxDesktop,
+  linuxUrlDesktop,
+  appImageDesktop,
+  appImageUrlDesktop,
+  appImageScript,
+  oldAppImageScript,
+  serverManifest,
 ] = await Promise.all([
   read('src/vs/platform/telemetry/common/telemetryUtils.ts'),
   read('src/vs/platform/telemetry/common/telemetryService.ts'),
@@ -207,6 +215,11 @@ requireCheck(darwinIcon.length > 1024 && darwinIcon.subarray(0, 4).toString('asc
 
 const workbenchSvg = await read('src/vs/workbench/browser/media/code-icon.svg');
 requireCheck(workbenchSvg.includes('data:image/png;base64,' + brand.toString('base64')), 'Workbench product mark does not embed the supplied artwork.');
+const letterpressVariants = ['dark', 'light', 'hcDark', 'hcLight'];
+for (const variant of letterpressVariants) {
+  const svg = await read(`src/vs/workbench/browser/parts/editor/media/letterpress-${variant}.svg`);
+  requireCheck(svg.includes('data:image/png;base64,' + brand.toString('base64')), `The ${variant} editor watermark fallback must use the supplied V-Pen artwork.`);
+}
 const feedbackMatch = telemetryService.match(/'telemetry\.feedback\.enabled': \{[^]*?default: (true|false)/);
 requireCheck(feedbackMatch?.[1] === 'false', 'Telemetry feedback/survey UI must default off.');
 
