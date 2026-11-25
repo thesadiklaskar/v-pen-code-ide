@@ -163,6 +163,90 @@ finally {
     elseif ($iconStream) { $iconStream.Dispose() }
 }
 
+# Generate the remaining product-level platform icons from the same supplied artwork.
+function Get-ScaledPngBytes {
+    param(
+        [System.Drawing.Bitmap]$BaseBitmap,
+        [int]$Size
+    )
+    $scaled = $null
+    $scaledGraphics = $null
+    $stream = $null
+    try {
+        $scaled = [System.Drawing.Bitmap]::new($Size, $Size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+        $scaledGraphics = [System.Drawing.Graphics]::FromImage($scaled)
+        $scaledGraphics.Clear([System.Drawing.Color]::Transparent)
+        $scaledGraphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
+        $scaledGraphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+        $scaledGraphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+        $scaledGraphics.DrawImage($BaseBitmap, [System.Drawing.Rectangle]::new(0, 0, $Size, $Size), 0, 0, $BaseBitmap.Width, $BaseBitmap.Height, [System.Drawing.GraphicsUnit]::Pixel)
+        $stream = [System.IO.MemoryStream]::new()
+        $scaled.Save($stream, [System.Drawing.Imaging.ImageFormat]::Png)
+        return ,$stream.ToArray()
+    }
+    finally {
+        if ($stream) { $stream.Dispose() }
+        if ($scaledGraphics) { $scaledGraphics.Dispose() }
+        if ($scaled) { $scaled.Dispose() }
+    }
+}
+
+function Write-UInt32BigEndian {
+    param([System.IO.BinaryWriter]$Writer, [UInt32]$Value)
+    $number = [UInt64]$Value
+    $Writer.Write([byte[]]@(
+        [byte](($number -shr 24) -band 255),
+        [byte](($number -shr 16) -band 255),
+        [byte](($number -shr 8) -band 255),
+        [byte]($number -band 255)
+    ))
+}
+
+$sourceRoot = Join-Path $repoRoot "upstream\void"
+$serverDirectory = Join-Path $sourceRoot "resources\server"
+$darwinDirectory = Join-Path $sourceRoot "resources\darwin"
+$appImageDirectory = Join-Path $sourceRoot "scripts\appimage"
+foreach ($directory in @($serverDirectory, $darwinDirectory, $appImageDirectory)) {
+    if (-not (Test-Path -LiteralPath $directory -PathType Container)) {
+        throw "A required platform icon directory is missing: $directory"
+    }
+}
+
+[System.IO.File]::WriteAllBytes((Join-Path $serverDirectory "code-192.png"), (Get-ScaledPngBytes -BaseBitmap $canvas -Size 192))
+[System.IO.File]::WriteAllBytes((Join-Path $serverDirectory "code-512.png"), (Get-ScaledPngBytes -BaseBitmap $canvas -Size 512))
+[System.IO.File]::WriteAllBytes((Join-Path $appImageDirectory "void.png"), (Get-ScaledPngBytes -BaseBitmap $canvas -Size 512))
+Copy-Item -LiteralPath $iconPath -Destination (Join-Path $serverDirectory "favicon.ico") -Force
+
+# Build a modern PNG-backed Apple ICNS containing all common application sizes.
+$icnsSizes = @(16, 32, 64, 128, 256, 512, 1024)
+$icnsTypes = @("icp4", "icp5", "icp6", "ic07", "ic08", "ic09", "ic10")
+$icnsChunks = @()
+for ($index = 0; $index -lt $icnsSizes.Count; $index++) {
+    $icnsChunks += [PSCustomObject]@{
+        Type = $icnsTypes[$index]
+        Data = (Get-ScaledPngBytes -BaseBitmap $canvas -Size $icnsSizes[$index])
+    }
+}
+$icnsLength = 8
+foreach ($chunk in $icnsChunks) { $icnsLength += 8 + $chunk.Data.Length }
+$icnsStream = $null
+$icnsWriter = $null
+try {
+    $icnsStream = [System.IO.File]::Create((Join-Path $darwinDirectory "code.icns"))
+    $icnsWriter = [System.IO.BinaryWriter]::new($icnsStream)
+    $icnsWriter.Write([System.Text.Encoding]::ASCII.GetBytes("icns"))
+    Write-UInt32BigEndian -Writer $icnsWriter -Value ([UInt32]$icnsLength)
+    foreach ($chunk in $icnsChunks) {
+        $icnsWriter.Write([System.Text.Encoding]::ASCII.GetBytes($chunk.Type))
+        Write-UInt32BigEndian -Writer $icnsWriter -Value ([UInt32](8 + $chunk.Data.Length))
+        $icnsWriter.Write([byte[]]$chunk.Data)
+    }
+}
+finally {
+    if ($icnsWriter) { $icnsWriter.Dispose() }
+    elseif ($icnsStream) { $icnsStream.Dispose() }
+}
+
 # Do not ship the upstream-branded installer bitmap.
 $oldBrandImage = Join-Path $repoRoot "upstream\void\resources\win32\inno-void.bmp"
 if (Test-Path -LiteralPath $oldBrandImage) {
