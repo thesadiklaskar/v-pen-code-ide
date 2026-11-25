@@ -14,9 +14,9 @@ cd Voidpen
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-The build script uses the npm version bundled with Node.js 20.18.2 and explicitly selects the Visual Studio 2022 v143 toolset for native modules. This matches the Windows toolchain documented by the pinned upstream Void source.
+The build script keeps an isolated npm 11.21.2 / node-gyp 12.4.0 toolchain under `.build-tools\npm`, without changing the npm installation managed by NVM. It explicitly selects the Visual Studio 2022 v143 toolset for native modules, matching the pinned upstream source.
 
-In Visual Studio Installer, select **Desktop development with C++** and **Node.js build tools**, plus the x64/x86 Spectre-mitigated MSVC libraries, ATL Spectre libraries, and MFC Spectre libraries. The build script checks for these components before installing dependencies. Visual Studio 2026 can remain installed; it is not selected for this build.
+The script detects Visual Studio 2022 Community even when it was installed without workloads. If components are missing, it launches Visual Studio Installer with elevation and adds **Desktop development with C++**, **Node.js development**, the v143 x64/x86 compiler, and the required Spectre-mitigated MSVC, ATL, and MFC libraries. Visual Studio 2026 can remain installed; it is not selected for this build.
 
 The installer is copied to:
 
