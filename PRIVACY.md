@@ -43,6 +43,8 @@ Extension search, metadata retrieval, and package installation use the Open VSX 
 
 Installed extensions run with the current user's permissions. They may read or modify accessible files, start subprocesses, collect information, and make network requests. Product telemetry settings do not control extension-authored traffic. V-Pen does not certify every extension published in the registry.
 
+The built-in Material Icon Theme is packaged with local SVG assets and its default file/folder icon rendering does not require a registry lookup or external icon download. Its activation/configuration code uses the editor configuration and local packaged assets.
+
 ### MCP servers and external tools
 
 MCP servers are configured integrations. V-Pen starts or connects to configured servers and passes tool requests and results between the agent and those servers. An MCP server may execute local commands, access files available to the user, contact remote systems, or send data to services of its own.
