@@ -29,16 +29,74 @@ Write-Host "== Voidpen Windows x64 build ==" -ForegroundColor Cyan
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     throw "Git is required. Install Git for Windows and reopen PowerShell."
 }
-if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
-    throw "Node.js $expectedNode is required."
+
+# Prefer the exact Node version already selected in PATH. If PATH still points
+# at another Node installation, locate the requested version in NVM_HOME.
+$nodeExe = $null
+$nodeDirectory = $null
+$activeNodeVersion = $null
+
+$nodeCommand = Get-Command node -CommandType Application -ErrorAction SilentlyContinue |
+    Select-Object -First 1
+
+if ($nodeCommand) {
+    $candidateNodeExe = $nodeCommand.Source
+    $candidateVersion = (& $candidateNodeExe --version 2>$null).Trim()
+    if ($candidateVersion -eq $expectedNode) {
+        $nodeExe = $candidateNodeExe
+        $nodeDirectory = Split-Path -Parent $nodeExe
+        $activeNodeVersion = $candidateVersion
+    }
+    else {
+        $activeNodeVersion = $candidateVersion
+    }
 }
-if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
-    throw "npm is required and should be installed with Node.js."
+
+if (-not $nodeExe -and $env:NVM_HOME) {
+    $versionFolderNames = @($expectedNode, $expectedNode.Substring(1))
+    foreach ($folderName in $versionFolderNames) {
+        $candidateDirectory = Join-Path $env:NVM_HOME $folderName
+        $candidatePath = Join-Path $candidateDirectory "node.exe"
+
+        if (Test-Path -LiteralPath $candidatePath -PathType Leaf) {
+            $candidateVersion = (& $candidatePath --version 2>$null).Trim()
+            if ($candidateVersion -eq $expectedNode) {
+                $nodeExe = $candidatePath
+                $nodeDirectory = $candidateDirectory
+                $activeNodeVersion = $candidateVersion
+                break
+            }
+        }
+    }
 }
-$actualNode = (& node --version).Trim()
+
+if (-not $nodeExe) {
+    $nvmHint = if ($env:NVM_HOME) {
+        "Checked NVM_HOME: $env:NVM_HOME"
+    }
+    else {
+        "NVM_HOME is not set."
+    }
+
+    throw "Voidpen requires Node.js $expectedNode. The current PATH resolves to '$activeNodeVersion'. $nvmHint Install it with 'nvm install 20.18.2', then rerun this build. The build script can use the NVM installation directly even when the NVM symlink is not active."
+}
+
+$npmCmd = Join-Path $nodeDirectory "npm.cmd"
+if (-not (Test-Path -LiteralPath $npmCmd -PathType Leaf)) {
+    throw "The selected Node.js installation does not contain npm.cmd: $nodeDirectory. Reinstall Node.js $expectedNode with NVM."
+}
+
+# Put the selected runtime first so npm scripts and child processes also use it,
+# even if an older standalone Node.js directory appears earlier in the user's PATH.
+$env:Path = "$nodeDirectory;$env:Path"
+
+$actualNode = (& $nodeExe --version).Trim()
 if ($actualNode -ne $expectedNode) {
-    throw "Expected Node.js $expectedNode, found $actualNode. Use the exact version to keep builds reproducible."
+    throw "Expected Node.js $expectedNode, found $actualNode at $nodeExe."
 }
+
+Write-Host "Using Node.js $actualNode from $nodeDirectory" -ForegroundColor Green
+Write-Host "Using npm $((& $npmCmd --version).Trim())"
 
 Write-Host "Initializing the pinned source tree..."
 Invoke-Checked -FilePath "git" -ArgumentList @("submodule", "update", "--init", "--recursive")
@@ -51,19 +109,19 @@ Write-Host "Generating Windows icon and installer artwork..."
 Invoke-Checked -FilePath "powershell.exe" -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", (Join-Path $repoRoot "scripts\prepare-brand-assets.ps1"))
 
 Write-Host "Applying Voidpen identity and privacy defaults..."
-Invoke-Checked -FilePath "node" -ArgumentList @((Join-Path $repoRoot "scripts\apply-branding.mjs"))
+Invoke-Checked -FilePath $nodeExe -ArgumentList @((Join-Path $repoRoot "scripts\apply-branding.mjs"))
 
 Write-Host "Installing locked dependencies..."
-Invoke-Checked -FilePath "npm" -ArgumentList @("ci", "--no-audit", "--no-fund") -WorkingDirectory $sourceRoot
+Invoke-Checked -FilePath $npmCmd -ArgumentList @("ci", "--no-audit", "--no-fund") -WorkingDirectory $sourceRoot
 
 Write-Host "Building embedded editor UI..."
-Invoke-Checked -FilePath "npm" -ArgumentList @("run", "buildreact") -WorkingDirectory $sourceRoot
+Invoke-Checked -FilePath $npmCmd -ArgumentList @("run", "buildreact") -WorkingDirectory $sourceRoot
 
 Write-Host "Compiling Windows x64 editor..."
-Invoke-Checked -FilePath "npm" -ArgumentList @("run", "gulp", "--", "vscode-win32-x64") -WorkingDirectory $sourceRoot
+Invoke-Checked -FilePath $npmCmd -ArgumentList @("run", "gulp", "--", "vscode-win32-x64") -WorkingDirectory $sourceRoot
 
 Write-Host "Packaging Windows user installer..."
-Invoke-Checked -FilePath "npm" -ArgumentList @("run", "gulp", "--", "vscode-win32-x64-user-setup") -WorkingDirectory $sourceRoot
+Invoke-Checked -FilePath $npmCmd -ArgumentList @("run", "gulp", "--", "vscode-win32-x64-user-setup") -WorkingDirectory $sourceRoot
 
 $installerDirectory = Join-Path $sourceRoot ".build\win32-x64\user-setup"
 $installer = Get-ChildItem -Path $installerDirectory -Filter "*.exe" -File |
