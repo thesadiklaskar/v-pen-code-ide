@@ -189,6 +189,55 @@ gulpSource = gulpSource.replaceAll("'Microsoft Corporation'", JSON.stringify(pub
 gulpSource = gulpSource.replaceAll("'Copyright (C) 2022 Microsoft. All rights reserved'", JSON.stringify(`Copyright (C) ${new Date().getFullYear()} ${publisher}. All rights reserved`));
 await fs.writeFile(gulpPath, gulpSource);
 
+// Strict local-only AI policy. Telemetry settings alone do not prevent an AI provider
+// from receiving source code, so block every cloud provider at the main-process dispatch
+// boundary and validate local endpoints before any request is made.
+const sendModulePath = path.join(source, 'src/vs/workbench/contrib/void/electron-main/llmMessage/sendLLMMessage.ts');
+let sendModule = await fs.readFile(sendModulePath, 'utf8');
+const sendModuleMarker = 'const { providerName, modelName } = modelSelection';
+const localOnlyGuard = [
+  "\tconst localOnlyProviders = new Set(['ollama', 'vLLM', 'lmStudio']);",
+  "\tif (!localOnlyProviders.has(providerName)) {",
+  "\t\tonError_({ message: 'This Voidpen build only permits local AI endpoints (Ollama, vLLM, or LM Studio). Cloud AI providers are disabled so code and prompts are not sent to remote services.', fullError: null });",
+  "\t\treturn;",
+  "\t}",
+  "\tconst localEndpoint = (settingsOfProvider[providerName] as { endpoint?: string }).endpoint ?? '';",
+  "\tlet parsedLocalEndpoint: URL;",
+  "\ttry { parsedLocalEndpoint = new URL(localEndpoint); } catch { onError_({ message: 'The AI endpoint must be a valid local URL.', fullError: null }); return; }
+  "\tconst localHost = parsedLocalEndpoint.hostname.replace(/^\\\\[|\\\\]$/g, '').toLowerCase();",
+  "\tif (!['http:', 'https:'].includes(parsedLocalEndpoint.protocol) || !['localhost', '127.0.0.1', '::1'].includes(localHost)) { onError_({ message: 'Only localhost, 127.0.0.1, and ::1 AI endpoints are allowed in this Voidpen build.', fullError: null }); return; }"
+].join(String.fromCharCode(10));
+if (!sendModule.includes('const localOnlyProviders = new Set(')) {
+  if (!sendModule.includes(sendModuleMarker)) throw new Error('Could not locate the AI dispatch point for local-only enforcement.');
+  sendModule = sendModule.replace(sendModuleMarker, sendModuleMarker + String.fromCharCode(10) + localOnlyGuard);
+}
+sendModule = sendModule.replace("\t mcpTools,", "");
+sendModule = sendModule.replace("\t\tmcpTools,", "");
+sendModule = sendModule.replace("separateSystemMessage, chatMode, mcpTools })", "separateSystemMessage, chatMode, mcpTools: undefined })");
+await fs.writeFile(sendModulePath, sendModule);
+
+// Defense in depth for refresh/list paths: local providers must use a loopback host.
+const llmImplPath = path.join(source, 'src/vs/workbench/contrib/void/electron-main/llmMessage/sendLLMMessage.impl.ts');
+let llmImpl = await fs.readFile(llmImplPath, 'utf8');
+if (!llmImpl.includes('const assertLoopbackEndpoint =')) {
+  const sdkMarker = 'const newOpenAICompatibleSDK = async';
+  const helper = [
+    "const assertLoopbackEndpoint = (providerName: string, endpoint: string | undefined): void => {",
+    "\tlet parsed: URL;",
+    "\ttry { parsed = new URL(endpoint ?? ''); } catch { throw new Error(providerName + ' endpoint must be a valid local URL.'); }",
+    "\tconst host = parsed.hostname.replace(/^\\\\[|\\\\]$/g, '').toLowerCase();",
+    "\tif (!['http:', 'https:'].includes(parsed.protocol) || !['localhost', '127.0.0.1', '::1'].includes(host)) throw new Error(providerName + ' is restricted to localhost, 127.0.0.1, or ::1 in this Voidpen build.');",
+    "};",
+    ""
+  ].join(String.fromCharCode(10));
+  if (!llmImpl.includes(sdkMarker)) throw new Error('Could not locate the local AI SDK factory.');
+  llmImpl = llmImpl.replace(sdkMarker, helper + sdkMarker);
+  llmImpl = llmImpl.replace("else if (providerName === 'ollama') {\n\t\tconst thisConfig = settingsOfProvider[providerName]\n\t\treturn new OpenAI", "else if (providerName === 'ollama') {\n\t\tconst thisConfig = settingsOfProvider[providerName]\n\t\tassertLoopbackEndpoint(providerName, thisConfig.endpoint)\n\t\treturn new OpenAI");
+  llmImpl = llmImpl.replace("else if (providerName === 'vLLM') {\n\t\tconst thisConfig = settingsOfProvider[providerName]\n\t\treturn new OpenAI", "else if (providerName === 'vLLM') {\n\t\tconst thisConfig = settingsOfProvider[providerName]\n\t\tassertLoopbackEndpoint(providerName, thisConfig.endpoint)\n\t\treturn new OpenAI");
+  llmImpl = llmImpl.replace("else if (providerName === 'lmStudio') {\n\t\tconst thisConfig = settingsOfProvider[providerName]\n\t\treturn new OpenAI", "else if (providerName === 'lmStudio') {\n\t\tconst thisConfig = settingsOfProvider[providerName]\n\t\tassertLoopbackEndpoint(providerName, thisConfig.endpoint)\n\t\treturn new OpenAI");
+  llmImpl = llmImpl.replace("const newOllamaSDK = ({ endpoint }: { endpoint: string }) => {", "const newOllamaSDK = ({ endpoint }: { endpoint: string }) => {\n\tassertLoopbackEndpoint('ollama', endpoint)");
+  await fs.writeFile(llmImplPath, llmImpl);
+}
 // Privacy hardening: remove all app-owned outbound metrics and update checks.
 const metricsMainPath = path.join(source, 'src/vs/workbench/contrib/void/electron-main/metricsMainService.ts');
 const metricsHeader = (await fs.readFile(metricsMainPath, 'utf8')).split('*/')[0] + '*/' + String.fromCharCode(10, 10);
