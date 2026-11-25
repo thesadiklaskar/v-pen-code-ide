@@ -1,10 +1,10 @@
 # V-Pen
 
-V-Pen is a desktop software-development environment with an integrated, provider-agnostic AI coding assistant. It combines a full code editor, language tooling, debugging, terminal and source-control workflows with configurable AI chat, code editing, autocomplete, agent tools, and Model Context Protocol (MCP) integrations.
+V-Pen 0.0.1 (release 0001) is a desktop software-development environment with an integrated, provider-agnostic AI coding assistant. It combines a full code editor, language tooling, debugging, terminal and source-control workflows with configurable AI chat, code editing, autocomplete, agent tools, and Model Context Protocol (MCP) integrations.
 
 It is designed for individual engineers and teams building applications, infrastructure, research software, enterprise systems, and security-sensitive workloads where the organisation controls model, extension, and network choices.
 
-> **Important — security boundary:** Product telemetry and background update checks are disabled by default. V-Pen is not an operating-system sandbox. Cloud AI providers receive the prompts and code context sent to them. Extensions, MCP servers, terminals, and external tools run with the permissions of the operating-system account.
+> **Important — security boundary:** Product telemetry and background update checks are disabled by default. V-Pen is not an operating-system sandbox. Cloud AI providers receive the prompts and code context sent to them. Extensions, MCP servers, terminals, and external tools run with the permissions of the logged-in operating-system user.
 
 ## What V-Pen includes
 
@@ -36,7 +36,7 @@ V-Pen does not require one bundled AI model. Configure an API credential or a co
 
 **Local and self-hosted options:** Ollama, vLLM, LM Studio, LiteLLM, and custom OpenAI-compatible endpoints.
 
-Provider authentication, model availability, regions, rate limits, retention, and fees are controlled by the selected provider. V-Pen does not provide a hosted frontier-model service; external provider usage may incur separate charges.
+Provider authentication, model availability, regions, rate limits, retention, and fees are controlled by the selected provider. Personal, non-commercial use of the V-Pen application is available without a V-Pen usage fee under the license terms. V-Pen does not provide a hosted frontier-model service; external provider usage may incur separate charges.
 
 ### Agent tools and MCP
 
