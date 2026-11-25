@@ -272,19 +272,20 @@ if ($materialIconCount -lt 800) {
 }
 Write-Host "Material Icon Theme built: $materialIconCount SVG assets." -ForegroundColor Green
 
-Write-Host "Validating V-Pen firewall PowerShell scripts..."
+Write-Host "Validating V-Pen PowerShell helper scripts..."
 $scriptsDirectory = Join-Path $repoRoot "scripts"
-$firewallScripts = @(
+$preflightScripts = @(
     (Join-Path $scriptsDirectory "enable-vpen-firewall.ps1"),
-    (Join-Path $scriptsDirectory "disable-vpen-firewall.ps1")
+    (Join-Path $scriptsDirectory "disable-vpen-firewall.ps1"),
+    (Join-Path $scriptsDirectory "prepare-brand-assets.ps1")
 )
-foreach ($firewallScript in $firewallScripts) {
+foreach ($scriptPath in $preflightScripts) {
     $parseTokens = $null
     $parseErrors = $null
-    [System.Management.Automation.Language.Parser]::ParseFile($firewallScript, [ref]$parseTokens, [ref]$parseErrors) | Out-Null
+    [System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$parseTokens, [ref]$parseErrors) | Out-Null
     if ($parseErrors.Count -gt 0) {
         $details = ($parseErrors | ForEach-Object { $_.Message }) -join "; "
-        throw "PowerShell syntax validation failed for '$firewallScript': $details"
+        throw "PowerShell syntax validation failed for '$scriptPath': $details"
     }
 }
 
