@@ -55,7 +55,7 @@ The rules block non-loopback IPv4 and IPv6 outbound traffic for V-Pen executable
 
 **Important limitation:** These are executable-path firewall rules, not a complete parent-process sandbox. A globally installed Node.js or Python runtime, an external language server, or an MCP process started outside the V-Pen installation directory may not be covered. The optional AdditionalExecutablePath parameter can add a dedicated executable path, but the firewall will then block network traffic for every use of that executable. Use it only for a runtime reserved for V-Pen.
 
-The separate strict-offline scripts create a machine-wide outbound block. That mode affects every application on the Windows computer, including browsers, email, operating-system services, updates, and other development tools. It is not an application-only firewall.
+The separate strict-offline scripts create a machine-wide outbound block. That mode affects every application on the Windows computer, including browsers, email, operating-system services, updates, and other development tools. It is not an application-only firewall. If Group Policy disables locally managed firewall rules, the application firewall script stops and requires the rules to be deployed through central endpoint policy.
 
 ## Linux and macOS
 
