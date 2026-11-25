@@ -20,10 +20,10 @@ if (!displayName || !publisher || !website) {
 if (!/^[a-z0-9-]+$/.test(slug)) {
   throw new Error('brand.config.json: slug must contain only lowercase letters, digits, and hyphens.');
 }
-if (!/^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
+if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
   throw new Error('brand.config.json: version must use semantic versioning (for example, 0.0.1).');
 }
-if (!/^\\d{4}$/.test(release)) {
+if (!/^\d{4}$/.test(release)) {
   throw new Error('brand.config.json: release must be a four-digit identifier (for example, 0001).');
 }
 
