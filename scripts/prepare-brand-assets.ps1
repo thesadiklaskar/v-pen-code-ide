@@ -104,8 +104,15 @@ try {
     # Build PNG-compressed ICO frames at common Windows shell sizes.
     foreach ($size in $iconSizes) {
         $scaledFrame = New-ScaledBitmapSource -SourceFrame $sourceFrame -Size $size
+        $iconBgra = [System.Windows.Media.Imaging.FormatConvertedBitmap]::new(
+            $scaledFrame,
+            [System.Windows.Media.PixelFormats]::Pbgra32,
+            $null,
+            0
+        )
+        $iconBgra.Freeze()
         $pngEncoder = [System.Windows.Media.Imaging.PngBitmapEncoder]::new()
-        $pngEncoder.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($scaledFrame))
+        $pngEncoder.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($iconBgra))
 
         $memoryStream = [System.IO.MemoryStream]::new()
         try {
