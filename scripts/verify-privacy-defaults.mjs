@@ -124,7 +124,7 @@ requireCheck(/'update\.mode': \{[^]*?default: 'none'/.test(updateConfig), 'Produ
 requireCheck(/'extensions\.autoUpdate': \{[^]*?default: false/.test(extensionConfig), 'Extension auto-update must default off.');
 requireCheck(/'extensions\.autoCheckUpdates': \{[^]*?default: false/.test(extensionConfig), 'Background extension update checks must default off.');
 requireCheck(/autoRefreshModels: false/.test(providerSettings), 'Background model discovery must default off.');
-requireCheck(onboarding.includes("const tabNames = ['Free', 'Paid', 'Local'] as const;'), 'All original AI provider setup tabs must remain available.');
+requireCheck(onboarding.includes(`const tabNames = ['Free', 'Paid', 'Local'] as const;`), 'All original AI provider setup tabs must remain available.');
 requireCheck(onboarding.includes("['anthropic', 'openAI', 'gemini', 'openRouter']"), 'Cloud AI provider setup options must remain available.');
 requireCheck(settings.includes('nonlocalProviderNames'), 'Cloud AI provider settings must remain available.');
 
