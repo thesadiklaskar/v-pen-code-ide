@@ -32,6 +32,13 @@ jobs:
       - name: Apply product branding and version
         run: node scripts/apply-branding.mjs
 
+      - name: Read artifact name
+        id: brand
+        shell: pwsh
+        run: |
+          $brand = Get-Content brand.config.json -Raw | ConvertFrom-Json
+          "name=$($brand.slug)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
       - name: Prepare installer artwork
         shell: pwsh
         run: ./scripts/prepare-brand-assets.ps1
@@ -51,7 +58,7 @@ jobs:
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: YourBrand-Windows-x64-Setup
+          name: ${{ steps.brand.outputs.name }}-Windows-x64-Setup
           path: upstream/void/.build/win32-x64/user-setup/*.exe
           if-no-files-found: error
           retention-days: 30
