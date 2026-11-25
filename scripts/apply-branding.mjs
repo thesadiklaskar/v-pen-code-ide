@@ -370,7 +370,8 @@ await patchVisibleCopy('scripts/appimage/create_appimage.sh', [
 ]);
 await patchVisibleCopy('scripts/appimage/create-appimage-old.sh', [
   ['Name=$APP_NAME', `Name=${displayName}`],
-  ['Comment=Void Linux Application', `Comment=${displayName} AI code editor`]
+  ['Comment=Void Linux Application', `Comment=${displayName} AI code editor`],
+  ['"${APP_NAME}-${APP_VERSION}-${ARCH}.AppImage"', `"${displayName}-\${APP_VERSION}-\${ARCH}.AppImage"`]
 ]);
 
 await patchVisibleCopy('src/vs/workbench/contrib/void/electron-main/mcpChannel.ts', [
