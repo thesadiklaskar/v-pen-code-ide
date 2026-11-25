@@ -98,7 +98,7 @@ requireCheck(welcomeCss.includes('V-Pen Welcome page branding:'), 'V-Pen Welcome
 
 const licenseRtfPath = path.join(source, 'LICENSE.rtf');
 const licenseRtf = await fs.readFile(licenseRtfPath, 'ascii');
-requireCheck(licenseRtf.startsWith('{\\\\rtf1\\\\ansi'), 'The installer license must be a valid RTF document.');
+requireCheck(licenseRtf.startsWith('{' + String.fromCharCode(92) + 'rtf1' + String.fromCharCode(92) + 'ansi'), 'The installer license must be a valid RTF document.');
 
 const brand = await fs.readFile(brandPath);
 requireCheck(brand.length > 1024 && brand.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), 'assets/brand.png is not a valid PNG file.');
