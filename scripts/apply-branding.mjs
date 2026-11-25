@@ -320,6 +320,53 @@ const patchVisibleCopy = async (relativePath, replacements) => {
   await fs.writeFile(filename, contents);
 };
 
+// Keep web/PWA branding and platform launchers aligned with the desktop product identity.
+const serverManifestPath = path.join(source, 'resources', 'server', 'manifest.json');
+const serverManifest = JSON.parse(await fs.readFile(serverManifestPath, 'utf8'));
+serverManifest.name = displayName;
+serverManifest.short_name = displayName;
+await fs.writeFile(serverManifestPath, `${JSON.stringify(serverManifest, null, String.fromCharCode(9))}${String.fromCharCode(10)}`);
+await fs.copyFile(pngPath, path.join(source, 'scripts', 'appimage', 'void.png'));
+await fs.copyFile(iconPath, path.join(source, 'resources', 'server', 'favicon.ico'));
+
+await patchVisibleCopy('resources/linux/code.desktop', [
+  ['Comment=Code Editing. Redefined.', 'Comment=AI-powered code editor.'],
+  ['Keywords=vscode;', `Keywords=${slug};development;code;`]
+]);
+await patchVisibleCopy('resources/linux/code-url-handler.desktop', [
+  ['Comment=Code Editing. Redefined.', 'Comment=AI-powered code editor.'],
+  ['Keywords=vscode;', `Keywords=${slug};development;code;`]
+]);
+
+await patchVisibleCopy('scripts/appimage/void.desktop', [
+  ['Name=Void', `Name=${displayName}`],
+  ['Comment=Open source AI code editor.', 'Comment=AI-powered code editor.'],
+  ['StartupWMClass=Void', `StartupWMClass=${displayName}`],
+  ['application/x-void-workspace', `application/x-${slug}-workspace`],
+  ['Keywords=void;', `Keywords=${slug};development;code;`]
+]);
+await patchVisibleCopy('scripts/appimage/void-url-handler.desktop', [
+  ['Name=Void - URL Handler', `${displayName} - URL Handler`],
+  ['Comment=Open source AI code editor.', 'Comment=AI-powered code editor.'],
+  ['x-scheme-handler/void', `x-scheme-handler/${slug}`],
+  ['Keywords=void;', `Keywords=${slug};development;code;`]
+]);
+await patchVisibleCopy('scripts/appimage/create_appimage.sh', [
+  ['void-appimage-builder', `${slug}-appimage-builder`],
+  ['Void-x86_64.AppImage', `${displayName}-x86_64.AppImage`],
+  ['VoidApp.AppDir', `${slug}.AppDir`],
+  ['Name=Void', `Name=${displayName}`],
+  ['Comment=Open source AI code editor.', 'Comment=AI-powered code editor.'],
+  ['StartupWMClass=Void', `StartupWMClass=${displayName}`],
+  ['application/x-void-workspace', `application/x-${slug}-workspace`],
+  ['x-scheme-handler/void', `x-scheme-handler/${slug}`],
+  ['Keywords=void;', `Keywords=${slug};development;code;`]
+]);
+await patchVisibleCopy('scripts/appimage/create-appimage-old.sh', [
+  ['Name=$APP_NAME', `Name=${displayName}`],
+  ['Comment=Void Linux Application', `Comment=${displayName} AI code editor`]
+]);
+
 await patchVisibleCopy('src/vs/workbench/contrib/void/electron-main/mcpChannel.ts', [
   ['Void sendLLM: command ', `${displayName} sendLLM: command `]
 ]);
