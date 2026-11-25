@@ -47,6 +47,10 @@ jobs:
         working-directory: upstream/void
         run: npm ci --no-audit --no-fund
 
+      - name: Build embedded React UI
+        working-directory: upstream/void
+        run: npm run buildreact
+
       - name: Compile Windows x64 application
         working-directory: upstream/void
         run: npm run gulp -- vscode-win32-x64
