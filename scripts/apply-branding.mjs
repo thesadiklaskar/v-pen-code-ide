@@ -162,6 +162,59 @@ for (const relativePath of productLogoFiles) {
   await fs.copyFile(pngPath, path.join(source, relativePath));
 }
 
+// Bundle the pinned third-party Material Icon Theme as a built-in extension.
+// Users get the full file/folder icon set without downloading an extension.
+const materialThemeSource = path.join(root, 'upstream', 'material-icon-theme');
+const materialThemeTarget = path.join(source, 'extensions', 'material-icon-theme');
+const materialPackage = JSON.parse(await fs.readFile(path.join(materialThemeSource, 'package.json'), 'utf8'));
+if (materialPackage.name !== 'material-icon-theme' || materialPackage.publisher !== 'PKief' || materialPackage.license !== 'MIT') {
+  throw new Error('The pinned Material Icon Theme package identity or MIT license did not match the expected upstream.');
+}
+const materialIconTheme = materialPackage.contributes?.iconThemes?.find(theme => theme.id === 'material-icon-theme');
+if (!materialIconTheme || materialIconTheme.path !== './dist/material-icons.json') {
+  throw new Error('The pinned Material Icon Theme manifest does not contain the expected icon theme contribution.');
+}
+const materialSourceIcons = (await fs.readdir(path.join(materialThemeSource, 'icons'))).filter(name => name.endsWith('.svg'));
+if (materialSourceIcons.length < 800) {
+  throw new Error(`The bundled Material Icon Theme contains only ${materialSourceIcons.length} SVG files; expected at least 800.`);
+}
+const materialDistManifest = path.join(materialThemeSource, 'dist', 'material-icons.json');
+const materialDistDesktop = path.join(materialThemeSource, 'dist', 'extension', 'desktop', 'extension.cjs');
+const materialDistWeb = path.join(materialThemeSource, 'dist', 'extension', 'web', 'extension.cjs');
+for (const requiredPath of [materialDistManifest, materialDistDesktop, materialDistWeb, path.join(materialThemeSource, 'LICENSE')]) {
+  await fs.access(requiredPath).catch(() => { throw new Error(`The Material Icon Theme build output is missing: ${path.relative(root, requiredPath)}`); });
+}
+await fs.rm(materialThemeTarget, { recursive: true, force: true });
+await fs.mkdir(materialThemeTarget, { recursive: true });
+for (const filename of await fs.readdir(materialThemeSource)) {
+  if (filename === 'package.json' || filename === 'LICENSE' || filename === 'logo.png' || /^package\.nls(?:\..+)?\.json$/.test(filename)) {
+    await fs.copyFile(path.join(materialThemeSource, filename), path.join(materialThemeTarget, filename));
+  }
+}
+await fs.cp(path.join(materialThemeSource, 'icons'), path.join(materialThemeTarget, 'icons'), { recursive: true });
+await fs.cp(path.join(materialThemeSource, 'dist'), path.join(materialThemeTarget, 'dist'), { recursive: true });
+
+// Set the built-in Material Icon Theme as the workbench default.
+const commonThemeServicePath = path.join(source, 'src', 'vs', 'workbench', 'services', 'themes', 'common', 'workbenchThemeService.ts');
+let commonThemeService = await fs.readFile(commonThemeServicePath, 'utf8');
+const previousThemeDefault = "FILE_ICON_THEME = 'vs-seti',";
+if (commonThemeService.includes(previousThemeDefault)) {
+  commonThemeService = commonThemeService.replace(previousThemeDefault, "FILE_ICON_THEME = 'material-icon-theme',");
+} else if (!commonThemeService.includes("FILE_ICON_THEME = 'material-icon-theme',")) {
+  throw new Error('Could not locate the default workbench file icon theme setting.');
+}
+await fs.writeFile(commonThemeServicePath, commonThemeService);
+
+const browserThemeServicePath = path.join(source, 'src', 'vs', 'workbench', 'services', 'themes', 'browser', 'workbenchThemeService.ts');
+let browserThemeService = await fs.readFile(browserThemeServicePath, 'utf8');
+const previousThemeExtensionId = "const DEFAULT_FILE_ICON_THEME_ID = 'vscode.vscode-theme-seti-vs-seti';";
+if (browserThemeService.includes(previousThemeExtensionId)) {
+  browserThemeService = browserThemeService.replace(previousThemeExtensionId, "const DEFAULT_FILE_ICON_THEME_ID = 'pkief.material-icon-theme-material-icon-theme';");
+} else if (!browserThemeService.includes("const DEFAULT_FILE_ICON_THEME_ID = 'pkief.material-icon-theme-material-icon-theme';")) {
+  throw new Error('Could not locate the default file icon theme extension ID.');
+}
+await fs.writeFile(browserThemeServicePath, browserThemeService);
+
 // Embed the same local artwork in the workbench product mark SVG.
 const workbenchLogoPath = path.join(source, 'src', 'vs', 'workbench', 'browser', 'media', 'code-icon.svg');
 const logoData = (await fs.readFile(pngPath)).toString('base64');
