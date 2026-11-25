@@ -59,7 +59,7 @@ The separate strict-offline scripts create a machine-wide outbound block. That m
 
 ## Linux and macOS
 
-The application-scoped firewall automation provided here is Windows-specific. Linux and macOS deployments require host firewall or managed endpoint policy appropriate to the platform. For reliable isolation, use a dedicated operating-system account, managed application allowlists, or a properly configured VM/container with outbound-deny policy. Test child processes, extensions, language servers, debuggers, and MCP tools inside the same boundary.
+The application-scoped firewall automation provided here is Windows-specific. Linux and macOS deployments require host firewall or managed endpoint policy appropriate to the platform. For reliable isolation, use a dedicated restricted operating-system user context, managed application allowlists, or a properly configured VM/container with outbound-deny policy. Test child processes, extensions, language servers, debuggers, and MCP tools inside the same boundary.
 
 ## High-assurance deployment guidance
 
