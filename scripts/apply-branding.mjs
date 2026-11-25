@@ -164,7 +164,7 @@ await fs.writeFile(gulpPath, gulpSource);
 
 // Privacy hardening: remove all app-owned outbound metrics and update checks.
 const metricsMainPath = path.join(source, 'src/vs/workbench/contrib/void/electron-main/metricsMainService.ts');
-const metricsHeader = (await fs.readFile(metricsMainPath, 'utf8')).split('*/')[0] + '*/\\n\\n';
+const metricsHeader = (await fs.readFile(metricsMainPath, 'utf8')).split('*/')[0] + '*/' + String.fromCharCode(10, 10);
 await fs.writeFile(metricsMainPath, metricsHeader + `import { Disposable } from '../../../../base/common/lifecycle.js';
 import { IMetricsService } from '../common/metricsService.js';
 
@@ -186,7 +186,7 @@ export class MetricsMainService extends Disposable implements IMetricsService {
 `);
 
 const updateMainPath = path.join(source, 'src/vs/workbench/contrib/void/electron-main/voidUpdateMainService.ts');
-const updateHeader = (await fs.readFile(updateMainPath, 'utf8')).split('*/')[0] + '*/\\n\\n';
+const updateHeader = (await fs.readFile(updateMainPath, 'utf8')).split('*/')[0] + '*/' + String.fromCharCode(10, 10);
 await fs.writeFile(updateMainPath, updateHeader + `import { Disposable } from '../../../../base/common/lifecycle.js';
 import { IVoidUpdateService } from '../common/voidUpdateService.js';
 import { VoidCheckUpdateRespose } from '../common/voidUpdateServiceTypes.js';
@@ -203,15 +203,17 @@ export class VoidMainUpdateService extends Disposable implements IVoidUpdateServ
 
 const contributionPath = path.join(source, 'src/vs/workbench/contrib/void/browser/void.contribution.ts');
 let contribution = await fs.readFile(contributionPath, 'utf8');
-contribution = contribution.replace(/^import '\.\/metricsPollService\.js';?\\r?\\n/gm, '');
+contribution = contribution.split(String.fromCharCode(10)).filter(line => !line.includes("import './metricsPollService.js'") && !line.includes("import './voidUpdateActions.js'")).join(String.fromCharCode(10));
 contribution = contribution.replace(/^import '\.\/voidUpdateActions\.js';?\\r?\\n/gm, '');
 await fs.writeFile(contributionPath, contribution);
 
 const telemetryPath = path.join(source, 'src/vs/platform/telemetry/common/telemetryUtils.ts');
 let telemetry = await fs.readFile(telemetryPath, 'utf8');
-telemetry = telemetry.replace(
-  /export function getTelemetryLevel\\(configurationService: IConfigurationService\\): TelemetryLevel \\{[\\s\\S]*?\\n\\}/,
-  `export function getTelemetryLevel(_configurationService: IConfigurationService): TelemetryLevel {
+const telemetryStart = telemetry.indexOf('export function getTelemetryLevel(');
+telemetry = telemetry.slice(0, telemetryStart) + `export function getTelemetryLevel(_configurationService: IConfigurationService): TelemetryLevel {
+  // Product builds are locked to zero telemetry, including crash and error reporting.
+  return TelemetryLevel.NONE;
+}` + telemetry.slice(telemetryEnd);
   // Product builds are locked to zero telemetry, including crash and error reporting.
   return TelemetryLevel.NONE;
 }`
@@ -221,18 +223,18 @@ await fs.writeFile(telemetryPath, telemetry);
 // Keep offline-safe defaults while preserving explicit, user-initiated extension installs.
 const updateConfigPath = path.join(source, 'src/vs/platform/update/common/update.config.contribution.ts');
 let updateConfig = await fs.readFile(updateConfigPath, 'utf8');
-updateConfig = updateConfig.replace(/'update\\.mode': \\{([\\s\\S]*?)default: 'default'/, "'update.mode': {$1default: 'none'");
-updateConfig = updateConfig.replace(/'update\\.enableWindowsBackgroundUpdates': \\{([\\s\\S]*?)default: true/, "'update.enableWindowsBackgroundUpdates': {$1default: false");
-updateConfig = updateConfig.replace(/'update\\.showReleaseNotes': \\{([\\s\\S]*?)default: true/, "'update.showReleaseNotes': {$1default: false");
+updateConfig = updateConfig.replace(/'update\.mode': \{([\s\S]*?)default: 'default'/, "'update.mode': {$1default: 'none'");
+updateConfig = updateConfig.replace(/'update\.enableWindowsBackgroundUpdates': \{([\s\S]*?)default: true/, "'update.enableWindowsBackgroundUpdates': {$1default: false");
+updateConfig = updateConfig.replace(/'update\.showReleaseNotes': \{([\s\S]*?)default: true/, "'update.showReleaseNotes': {$1default: false");
 updateConfig = updateConfig.replaceAll('Microsoft online service', 'configured update service');
 updateConfig = updateConfig.replaceAll('VS Code', displayName);
 await fs.writeFile(updateConfigPath, updateConfig);
 
 const extensionsConfigPath = path.join(source, 'src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts');
 let extensionsConfig = await fs.readFile(extensionsConfigPath, 'utf8');
-extensionsConfig = extensionsConfig.replace(/'extensions\\.autoUpdate': \\{([\\s\\S]*?)default: true/, "'extensions.autoUpdate': {$1default: false");
-extensionsConfig = extensionsConfig.replace(/'extensions\\.autoCheckUpdates': \\{([\\s\\S]*?)default: true/, "'extensions.autoCheckUpdates': {$1default: false");
-extensionsConfig = extensionsConfig.replace(/'extensions\\.ignoreRecommendations': \\{([\\s\\S]*?)default: false/, "'extensions.ignoreRecommendations': {$1default: true");
+extensionsConfig = extensionsConfig.replace(/'extensions\.autoUpdate': \{([\s\S]*?)default: true/, "'extensions.autoUpdate': {$1default: false");
+extensionsConfig = extensionsConfig.replace(/'extensions\.autoCheckUpdates': \{([\s\S]*?)default: true/, "'extensions.autoCheckUpdates': {$1default: false");
+extensionsConfig = extensionsConfig.replace(/'extensions\.ignoreRecommendations': \{([\s\S]*?)default: false/, "'extensions.ignoreRecommendations': {$1default: true");
 extensionsConfig = extensionsConfig.replaceAll('Microsoft online service', 'Open VSX registry');
 extensionsConfig = extensionsConfig.replaceAll('VS Code', displayName);
 await fs.writeFile(extensionsConfigPath, extensionsConfig);
