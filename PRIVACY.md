@@ -9,13 +9,13 @@ Voidpen is configured to avoid product-owned analytics and background network ac
 - The upstream automatic update checker is disabled.
 - Standard application update checks and background extension update checks default to off.
 - Extension recommendations default to hidden.
-- The Microsoft extension marketplace endpoint is not configured. Extension discovery uses Open VSX.
+- No public extension marketplace is configured. The application does not contact the Microsoft marketplace or a public registry to search for extensions.
 
 ## Network activity that can still happen
 
 This is not an offline sandbox, and the editor cannot guarantee that no code will ever make a network request.
 
-- Searching or installing an extension contacts the configured Open VSX registry. It downloads extension packages and may expose the registry requester's IP address, search terms, extension identifiers, and ordinary request metadata.
+- Installing an approved local `.vsix` package does not require a marketplace request. A private extension registry can be configured in `brand.config.json` when an organisation operates one.
 - Installed extensions run with the current user's permissions. An extension can read and write files available to that user, start processes, and make network requests. Product telemetry settings cannot prevent extension-authored traffic.
 - A remote AI provider receives prompts and any context sent to that provider. Do not configure cloud AI credentials for confidential projects. Use a local inference server, such as a loopback-only model endpoint, when local-only processing is required.
 - Cloning the source and running the build downloads source and npm dependencies from GitHub and the npm registry. These are build-time requests, not product telemetry.
@@ -24,7 +24,7 @@ This is not an offline sandbox, and the editor cannot guarantee that no code wil
 
 For sensitive or regulated work:
 
-1. Use a reviewed, internally hosted Open VSX mirror or install approved VSIX files from an offline transfer process.
+1. Install only approved VSIX packages from an offline transfer process, or configure a reviewed internal registry.
 2. Do not configure remote AI providers. Use only a locally hosted model endpoint or disable AI features.
 3. Apply an operating-system or network-level outbound deny/allow policy to the full application environment, including extension-host and child processes. An application preference is not a security boundary.
 4. Use a dedicated, restricted OS account or isolated VM. Review every extension and external tool before it is allowed to execute.
