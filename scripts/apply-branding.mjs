@@ -478,4 +478,60 @@ await patchVisibleCopy('src/vs/workbench/contrib/void/browser/react/src/void-set
   ['When disabled, Void will not include anything in the system message except for content you specified above.', `When disabled, ${displayName} will not include anything in the system message except for content you specified above.`]
 ]);
 
-console.log(`Applied ${displayName} branding; product version is ${version}.`);
+
+const onboardingPrivacyPath = path.join(source, 'src/vs/workbench/contrib/void/browser/react/src/void-onboarding/VoidOnboarding.tsx');
+let onboardingPrivacy = await fs.readFile(onboardingPrivacyPath, 'utf8');
+onboardingPrivacy = onboardingPrivacy.replace("const tabNames = ['Free', 'Paid', 'Local'] as const;", "const tabNames = ['Local'] as const;");
+onboardingPrivacy = onboardingPrivacy.replace("type TabName = typeof tabNames[number] | 'Cloud/Other';", "type TabName = 'Local';");
+onboardingPrivacy = onboardingPrivacy.replace("const cloudProviders: ProviderName[] = ['googleVertex', 'liteLLM', 'microsoftAzure', 'awsBedrock', 'openAICompatible'];", "const cloudProviders: ProviderName[] = [];");
+const providerMapStart = onboardingPrivacy.indexOf('const providerNamesOfTab:');
+const featureMapStart = onboardingPrivacy.indexOf('const featureNameMap:', providerMapStart);
+if (providerMapStart >= 0 && featureMapStart > providerMapStart) {
+  onboardingPrivacy = onboardingPrivacy.slice(0, providerMapStart) +
+    "const providerNamesOfTab: Record<TabName, ProviderName[]> = { Local: localProviderNames };\n\n" +
+    "const descriptionOfTab: Record<TabName, string> = { Local: 'Only local models are available. Cloud AI providers are disabled in this privacy-focused build.' };\n\n\n" +
+    onboardingPrivacy.slice(featureMapStart);
+}
+onboardingPrivacy = onboardingPrivacy.replace("useState<TabName>('Free')", "useState<TabName>('Local')");
+onboardingPrivacy = onboardingPrivacy.replace("[...tabNames, 'Cloud/Other'].map(tab =>", "[...tabNames].map(tab =>");
+onboardingPrivacy = onboardingPrivacy.replace("currentTab === 'Local' || currentTab === 'Cloud/Other'", "currentTab === 'Local'");
+onboardingPrivacy = onboardingPrivacy.replace("{currentTab === 'Cloud/Other' && <ModelDump filteredProviders={cloudProviders} />}", "");
+onboardingPrivacy = onboardingPrivacy.replace("useState<WantToUseOption>('smart')", "useState<WantToUseOption>('private')");
+onboardingPrivacy = onboardingPrivacy.replace("useState<ProviderName>('anthropic')", "useState<ProviderName>('ollama')");
+onboardingPrivacy = onboardingPrivacy.replace("useState<ProviderName>('gemini')", "useState<ProviderName>('ollama')");
+onboardingPrivacy = onboardingPrivacy.replace("smart: ['anthropic', 'openAI', 'gemini', 'openRouter'],", "smart: ['ollama', 'vLLM', 'lmStudio'],");
+onboardingPrivacy = onboardingPrivacy.replace("private: ['ollama', 'vLLM', 'openAICompatible', 'lmStudio'],", "private: ['ollama', 'vLLM', 'lmStudio'],");
+onboardingPrivacy = onboardingPrivacy.replace("cheap: ['gemini', 'deepseek', 'openRouter', 'ollama', 'vLLM'],", "cheap: ['ollama', 'vLLM', 'lmStudio'],");
+onboardingPrivacy = onboardingPrivacy.replace("all: providerNames,", "all: localProviderNames,");
+await fs.writeFile(onboardingPrivacyPath, onboardingPrivacy);
+
+// Hide cloud AI configuration in Settings as a second UI-level safeguard.
+const settingsPrivacyPath = path.join(source, 'src/vs/workbench/contrib/void/browser/react/src/void-settings-tsx/Settings.tsx');
+let settingsPrivacy = await fs.readFile(settingsPrivacyPath, 'utf8');
+settingsPrivacy = settingsPrivacy.replace(", nonlocalProviderNames,", ",");
+const mainProviderStart = settingsPrivacy.indexOf("\t\t\t\t\t\t\t{/* Main Providers section */}");
+const featureOptionsStart = settingsPrivacy.indexOf("\t\t\t\t\t\t\t{/* Feature Options section */}", mainProviderStart);
+if (mainProviderStart >= 0 && featureOptionsStart > mainProviderStart) {
+  settingsPrivacy = settingsPrivacy.slice(0, mainProviderStart) +
+    "\t\t\t\t\t\t\t{/* Cloud AI providers are intentionally disabled in this local-only distribution. */}\n" +
+    "\t\t\t\t\t\t\t<div className={shouldShowTab('providers') ? '' : 'hidden'}><h2 className='text-3xl mb-2'>Cloud AI providers disabled</h2><p className='text-void-fg-3'>Only loopback model endpoints are allowed so prompts and source code stay local.</p></div>\n\n" +
+    settingsPrivacy.slice(featureOptionsStart);
+}
+await fs.writeFile(settingsPrivacyPath, settingsPrivacy);
+
+// Disable feedback/survey UI by default as well as telemetry collection.
+const telemetrySettingsPath = path.join(source, 'src/vs/platform/telemetry/common/telemetryService.ts');
+let telemetrySettings = await fs.readFile(telemetrySettingsPath, 'utf8');
+const feedbackStart = telemetrySettings.indexOf("'telemetry.feedback.enabled':");
+if (feedbackStart >= 0) {
+  const feedbackEnd = telemetrySettings.indexOf("\n\t\t},", feedbackStart);
+  if (feedbackEnd > feedbackStart) {
+    const feedbackBlock = telemetrySettings.slice(feedbackStart, feedbackEnd);
+    telemetrySettings = telemetrySettings.slice(0, feedbackStart) +
+      feedbackBlock.replace("'default': true", "'default': false") +
+      telemetrySettings.slice(feedbackEnd);
+  }
+}
+await fs.writeFile(telemetrySettingsPath, telemetrySettings);
+
+console.log(`Applied ${displayName} branding and local-only privacy defaults; product version is ${version}.`);
