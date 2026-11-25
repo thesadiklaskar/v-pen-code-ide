@@ -249,6 +249,19 @@ Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "run", "buildrea
 Write-Host "Compiling Windows x64 editor..."
 Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "run", "gulp", "--", "vscode-win32-x64") -WorkingDirectory $sourceRoot
 
+# The upstream Inno Setup script requires these files under the packaged app\tools directory.
+# The editor compile task does not copy them; the dedicated updater task must run separately.
+Write-Host "Preparing Windows installer updater files..."
+Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "run", "gulp", "--", "vscode-win32-x64-inno-updater") -WorkingDirectory $sourceRoot
+
+$windowsToolsDirectory = Join-Path (Split-Path -Parent $sourceRoot) "VSCode-win32-x64\tools"
+foreach ($requiredTool in @("inno_updater.exe", "vcruntime140.dll")) {
+    $toolPath = Join-Path $windowsToolsDirectory $requiredTool
+    if (-not (Test-Path -LiteralPath $toolPath -PathType Leaf)) {
+        throw "The Windows installer is missing required tool '$toolPath'. The upstream inno-updater task did not produce it."
+    }
+}
+
 Write-Host "Packaging Windows user installer..."
 Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "run", "gulp", "--", "vscode-win32-x64-user-setup") -WorkingDirectory $sourceRoot
 
