@@ -17,7 +17,7 @@ const release = String(config.release ?? '0001');
 if (!displayName || !publisher || !website) {
   throw new Error('Set displayName, publisher, and website in brand.config.json.');
 }
-if (!/^[\\p{L}\\p{N}][\\p{L}\\p{N} .&+()_-]*$/u.test(displayName)) {
+if (!/^[\p{L}\p{N}][\p{L}\p{N} .&+()_-]*$/u.test(displayName)) {
   throw new Error('displayName may contain letters, numbers, spaces, periods, &, +, parentheses, hyphens, and underscores.');
 }
 for (const [label, value] of [['website', website], ['downloadsUrl', downloadsUrl]]) {
