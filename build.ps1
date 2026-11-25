@@ -25,6 +25,7 @@ function Invoke-Checked {
 }
 
 Write-Host "== V-Pen Windows x64 build ==" -ForegroundColor Cyan
+Write-Warning "Evaluation build only: the pinned Electron 34 / Node.js 20 runtime is end-of-life. Do not deploy to production, defence, classified, or high-assurance environments until the runtime baseline is upgraded and independently validated."
 
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     throw "Git is required. Install Git for Windows and reopen PowerShell."
