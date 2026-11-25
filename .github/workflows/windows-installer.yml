@@ -45,7 +45,7 @@ jobs:
 
       - name: Install upstream dependencies
         working-directory: upstream/void
-        run: npm ci --no-audit --no-fund
+        run: npm ci --no-audit --no-fund --foreground-scripts
 
       - name: Build embedded React UI
         working-directory: upstream/void
