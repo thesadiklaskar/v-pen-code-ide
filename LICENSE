@@ -38,6 +38,8 @@ No commercial, government, defence, or production rights are granted by this pub
 
 Third-party components are not relicensed by this document. Their respective licenses, copyright notices, attribution requirements, and redistribution conditions remain in force. Where a third-party license grants rights that differ from this document, that third-party license controls solely for the relevant component.
 
+The bundled Material Icon Theme, sourced from Material Extensions (PKief), is distributed under its MIT license. Its full upstream notice is included in `upstream/material-icon-theme/LICENSE` and in the bundled extension's `LICENSE` file. The Material Icon Theme source and assets are not subject to the V-Pen proprietary restrictions.
+
 6. TERMINATION
 
 The limited permissions in this license terminate automatically if you materially breach its terms. Upon termination, stop the use permitted by this license and delete copies of V-Pen Materials in your possession, except records that must be retained by law. Termination does not extinguish rights or obligations that accrued before termination.
