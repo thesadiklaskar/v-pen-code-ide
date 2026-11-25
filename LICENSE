@@ -1,0 +1,53 @@
+V-PEN PROPRIETARY COMMERCIAL SOURCE-AVAILABLE LICENSE
+Copyright (c) 2026 Sadik Laskar. All rights reserved in original V-Pen Materials.
+
+IMPORTANT: SOURCE AVAILABILITY IS NOT AN OPEN-SOURCE LICENSE.
+
+1. SCOPE AND OWNERSHIP
+
+"V-Pen Materials" means original product-specific source code, modifications, scripts, configuration, documentation, visual identity, artwork, and other materials authored for V-Pen and owned by the copyright holder.
+
+The V-Pen Materials are proprietary intellectual property of Sadik Laskar. Public visibility of source files is provided for product evaluation and security review. It does not transfer ownership or grant general redistribution rights.
+
+This license does not claim ownership of, replace, or restrict rights granted by licenses for third-party components. The editor framework, libraries, dependencies, and other incorporated materials remain subject to their respective copyright notices and licenses. Those licenses prevail for the components they cover. Required upstream license files and third-party notices remain part of the corresponding component distributions.
+
+2. LIMITED PERSONAL AND EVALUATION PERMISSION
+
+You may download and execute an unmodified official V-Pen binary for personal, non-commercial use and internal evaluation without a V-Pen usage fee. You may inspect the source-available V-Pen Materials for evaluation and security review.
+
+This limited permission is non-exclusive, non-transferable, non-sublicensable, and does not permit production, operational, customer-facing, hosted, or commercial deployment. It does not grant a right to modify or redistribute V-Pen Materials.
+
+3. RESTRICTIONS
+
+Except where a separate written agreement or mandatory law expressly permits otherwise, you must not:
+
+- Copy, modify, merge, adapt, translate, or create derivative works from V-Pen Materials.
+- Fork, publish, distribute, sublicense, rent, lease, sell, or otherwise provide V-Pen Materials or modified versions to another person.
+- Remove or alter proprietary notices, authorship notices, or required legal attributions.
+- Reverse engineer, decompile, or attempt to extract proprietary portions of V-Pen Materials, except to the extent a restriction is prohibited by mandatory law or does not apply to a separately licensed third-party component.
+- Use V-Pen Materials, including source code, documentation, or implementation details, to train, fine-tune, evaluate, or otherwise develop machine-learning or artificial-intelligence models.
+- Use V-Pen Materials or the application for unlawful activity, unauthorised access, malicious activity, or violation of applicable export-control, sanctions, privacy, or security laws.
+
+4. COMMERCIAL AND OPERATIONAL LICENSING
+
+Production, operational, government, defence, enterprise, hosted, customer-facing, or other commercial use requires a separate written commercial license signed by the copyright holder before that use begins. The separate agreement must identify permitted users, environments, purpose, term, support obligations, and any redistribution or modification rights.
+
+No commercial, government, defence, or production rights are granted by this public source-available license alone.
+
+5. THIRD-PARTY COMPONENTS
+
+Third-party components are not relicensed by this document. Their respective licenses, copyright notices, attribution requirements, and redistribution conditions remain in force. Where a third-party license grants rights that differ from this document, that third-party license controls solely for the relevant component.
+
+6. TERMINATION
+
+The limited permissions in this license terminate automatically if you materially breach its terms. Upon termination, stop the use permitted by this license and delete copies of V-Pen Materials in your possession, except records that must be retained by law. Termination does not extinguish rights or obligations that accrued before termination.
+
+7. DISCLAIMER OF WARRANTY AND LIABILITY
+
+THE V-PEN MATERIALS AND OFFICIAL BINARIES ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT. TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE COPYRIGHT HOLDER SHALL NOT BE LIABLE FOR ANY CLAIM, LOSS, DAMAGE, OR OTHER LIABILITY ARISING FROM OR IN CONNECTION WITH THE MATERIALS, THE APPLICATION, OR THEIR USE.
+
+8. SECURITY AND HIGH-ASSURANCE USE
+
+No certification, accreditation, security audit, or suitability for classified, military, safety-critical, or regulated operational environments is granted or implied by this license. Such use requires a separate written agreement and independent technical, legal, security, and operational approval.
+
+All rights not expressly granted are reserved.
