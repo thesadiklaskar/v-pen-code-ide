@@ -252,7 +252,7 @@ extensionsConfig = extensionsConfig.replaceAll('Microsoft online service', 'Open
 extensionsConfig = extensionsConfig.replaceAll('VS Code', displayName);
 await fs.writeFile(extensionsConfigPath, extensionsConfig);
 
-// Replace only visible brand copy; internal Void-prefixed implementation identifiers stay intact.
+// Replace visible product copy while retaining internal compatibility identifiers.
 const patchVisibleCopy = async (relativePath, replacements) => {
   const filename = path.join(source, relativePath);
   let contents = await fs.readFile(filename, 'utf8');
@@ -299,7 +299,7 @@ await patchVisibleCopy('src/vs/workbench/contrib/void/common/voidSettingsTypes.t
 ]);
 
 await patchVisibleCopy('src/vs/workbench/contrib/void/common/sendLLMMessageService.ts', [
-  [\"Please add a provider in Void's Settings.\", `Please add a provider in ${displayName}'s Settings.`]
+  ["Please add a provider in Void's Settings.", `Please add a provider in ${displayName}'s Settings.`]
 ]);
 
 await patchVisibleCopy('src/vs/workbench/contrib/void/browser/terminalToolService.ts', [
@@ -319,17 +319,17 @@ await patchVisibleCopy('src/vs/workbench/contrib/void/browser/editCodeService.ts
 ]);
 
 await patchVisibleCopy('src/vs/workbench/contrib/void/browser/extensionTransferTypes.ts', [
-  [\"'VS Code'\", \"'Standard editor'\"]
+  ["'VS Code'", "'Standard editor'"]
 ]);
 
 await patchVisibleCopy('src/vs/workbench/contrib/void/browser/extensionTransferService.ts', [
-  [\"'VS Code'\", \"'Standard editor'\"],
-  [\"'Void'\", `'${displayName}'`],
-  [\"'.void-editor'\", `'.${applicationName}'`]
+  ["'VS Code'", "'Standard editor'"],
+  ["'Void'", `'${displayName}'`],
+  ["'.void-editor'", `'.${applicationName}'`]
 ]);
 
 await patchVisibleCopy('src/vs/workbench/contrib/void/browser/react/src/void-settings-tsx/Settings.tsx', [
-  [\"'VS Code'\", \"'Standard editor'\"],
+  ["'VS Code'", "'Standard editor'"],
   ['fromEditor="VS Code"', 'fromEditor="Standard editor"']
 ]);
 
@@ -372,12 +372,12 @@ await patchVisibleCopy('src/vs/workbench/contrib/void/browser/react/src/void-set
   ['Model not recognized by Void.', `Model not recognized by ${displayName}.`],
   ['Void recognizes ', `${displayName} recognizes `],
   ['Void automatically detects locally running models and enables them.', `${displayName} automatically detects locally running models and enables them.`],
-  [\"Void's Settings\", `${displayName}'s Settings`],
+  ["Void's Settings", `${displayName}'s Settings`],
   ['Void can access any model that you host locally. We automatically detect your local models by default.', `${displayName} can access any model that you host locally. We automatically detect your local models by default.`],
   ['Void can access models from Anthropic, OpenAI, OpenRouter, and more.', `${displayName} can access models from Anthropic, OpenAI, OpenRouter, and more.`],
   ['Settings that control the visibility of Void suggestions in the code editor.', `Settings that control the visibility of ${displayName} suggestions in the code editor.`],
   ['Transfer your editor settings into Void.', `Transfer your editor settings into ${displayName}.`],
-  [\"Transfer Void's settings and chats in and out of Void.\", `Transfer ${displayName}'s settings and chats in and out of ${displayName}.`],
+  ["Transfer Void's settings and chats in and out of Void.", `Transfer ${displayName}'s settings and chats in and out of ${displayName}.`],
   ['Very basic anonymous usage tracking helps us keep Void running smoothly. You may opt out below. Regardless of this setting, Void never sees your code, messages, or API keys.', 'Product analytics are disabled in this build. No product usage telemetry or crash reports are sent. Configured remote AI providers and extensions may still make their own network requests.'],
   ['When disabled, Void will not include anything in the system message except for content you specified above.', `When disabled, ${displayName} will not include anything in the system message except for content you specified above.`]
 ]);
