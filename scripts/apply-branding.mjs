@@ -508,10 +508,10 @@ await fs.writeFile(onboardingPrivacyPath, onboardingPrivacy);
 // Hide cloud AI configuration in Settings as a second UI-level safeguard.
 const settingsPrivacyPath = path.join(source, 'src/vs/workbench/contrib/void/browser/react/src/void-settings-tsx/Settings.tsx');
 let settingsPrivacy = await fs.readFile(settingsPrivacyPath, 'utf8');
-settingsPrivacy = settingsPrivacy.replace("import { MCPServer } from '../../../../common/mcpServiceTypes.js';\\n", "");
-settingsPrivacy = settingsPrivacy.replace("import { useMCPServiceState } from '../util/services.js';\\n", "");
+settingsPrivacy = settingsPrivacy.replace("import { MCPServer } from '../../../../common/mcpServiceTypes.js';" + String.fromCharCode(10), "");
+settingsPrivacy = settingsPrivacy.replace("import { useMCPServiceState } from '../util/services.js';" + String.fromCharCode(10), "");
 settingsPrivacy = settingsPrivacy.replace(", nonlocalProviderNames,", ",");
-settingsPrivacy = settingsPrivacy.replace("\\tconst mcpService = accessor.get('IMCPService')\\n", "");
+settingsPrivacy = settingsPrivacy.replace(String.fromCharCode(9) + "const mcpService = accessor.get('IMCPService')" + String.fromCharCode(10), "");
 const mcpComponentsStart = settingsPrivacy.indexOf('// MCP Server component');
 const settingsComponentStart = settingsPrivacy.indexOf('export const Settings = () => {', mcpComponentsStart);
 if (mcpComponentsStart >= 0 && settingsComponentStart > mcpComponentsStart) {
