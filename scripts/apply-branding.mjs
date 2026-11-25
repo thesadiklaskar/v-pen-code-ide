@@ -523,6 +523,97 @@ await fs.writeFile(productPath, `${JSON.stringify(finalProduct, null, String.fro
 
 
 
+
+const encryptionMainPath = path.join(source, 'src/vs/platform/encryption/electron-main/encryptionMainService.ts');
+let encryptionMain = await fs.readFile(encryptionMainPath, 'utf8');
+const linuxPlaintextStart = encryptionMain.indexOf('// Void added this as a nice default for linux');
+const constructorEnd = encryptionMain.indexOf('\\n\\t}\\n\\n\\tasync encrypt', linuxPlaintextStart);
+if (linuxPlaintextStart >= 0 && constructorEnd > linuxPlaintextStart) {
+  encryptionMain = encryptionMain.slice(0, linuxPlaintextStart) + encryptionMain.slice(constructorEnd);
+}
+encryptionMain = encryptionMain.replace(
+  "import { safeStorage as safeStorageElectron, app } from 'electron';",
+  "import { safeStorage as safeStorageElectron } from 'electron';"
+);
+if (!encryptionMain.includes('private async assertSecureStorageAvailable()')) {
+  const encryptAnchor = '\\tasync encrypt(value: string): Promise<string> {';
+  const secureMethod = [
+    '\\tprivate async assertSecureStorageAvailable(): Promise<void> {',
+    '\\t\\tif (!safeStorage.isEncryptionAvailable()) {',
+    "\\t\\t\\tthrow new Error('Secure operating-system credential storage is unavailable. Configure Windows DPAPI, macOS Keychain, or a Linux Secret Service/KWallet backend before saving provider credentials. Plain-text credential storage is disabled.');",
+    '\\t\\t}',
+    '\\t\\tif (isLinux) {',
+    '\\t\\t\\tif (!safeStorage.getSelectedStorageBackend) {',
+    "\\t\\t\\t\\tthrow new Error('V-Pen cannot verify the Linux credential-storage backend. Configure GNOME Keyring/libsecret or KWallet; plain-text storage is disabled.');",
+    '\\t\\t\\t}',
+    '\\t\\t\\tconst backend = safeStorage.getSelectedStorageBackend() as KnownStorageProvider;',
+    '\\t\\t\\tconst secureBackends = new Set<KnownStorageProvider>([',
+    '\\t\\t\\t\\tKnownStorageProvider.gnomeAny,',
+    '\\t\\t\\t\\tKnownStorageProvider.gnomeLibsecret,',
+    '\\t\\t\\t\\tKnownStorageProvider.gnomeKeyring,',
+    '\\t\\t\\t\\tKnownStorageProvider.kwallet,',
+    '\\t\\t\\t\\tKnownStorageProvider.kwallet5,',
+    '\\t\\t\\t\\tKnownStorageProvider.kwallet6',
+    '\\t\\t\\t]);',
+    '\\t\\t\\tif (!secureBackends.has(backend)) {',
+    "\\t\\t\\t\\tthrow new Error('The selected Linux credential-storage backend is not an approved secure keyring. Configure GNOME Keyring/libsecret or KWallet.');",
+    '\\t\\t\\t}',
+    '\\t\\t}',
+    '\\t}',
+    ''
+  ].join(String.fromCharCode(10));
+  if (!encryptionMain.includes(encryptAnchor)) {
+    throw new Error('Could not locate the encryption service entry point.');
+  }
+  encryptionMain = encryptionMain.replace(encryptAnchor, secureMethod + encryptAnchor);
+}
+encryptionMain = encryptionMain.replace(
+  '\\tasync encrypt(value: string): Promise<string> {',
+  '\\tasync encrypt(value: string): Promise<string> {\\n\\t\\tawait this.assertSecureStorageAvailable();'
+);
+encryptionMain = encryptionMain.replace(
+  '\\tasync decrypt(value: string): Promise<string> {',
+  '\\tasync decrypt(value: string): Promise<string> {\\n\\t\\tawait this.assertSecureStorageAvailable();'
+);
+const oldAvailability = [
+  '\\t\\tthis.logService.trace(\'[EncryptionMainService] Checking if encryption is available...\');',
+  '\\t\\tconst result = safeStorage.isEncryptionAvailable();',
+  '\\t\\tthis.logService.trace(\'[EncryptionMainService] Encryption is available: \', result);',
+  '\\t\\treturn Promise.resolve(result);'
+].join(String.fromCharCode(10));
+const secureAvailability = [
+  '\\t\\tthis.logService.trace(\'[EncryptionMainService] Checking if secure credential storage is available...\');',
+  '\\t\\tif (!safeStorage.isEncryptionAvailable()) return Promise.resolve(false);',
+  '\\t\\tif (isLinux) {',
+  '\\t\\t\\tif (!safeStorage.getSelectedStorageBackend) return Promise.resolve(false);',
+  '\\t\\t\\ttry {',
+  '\\t\\t\\t\\tconst backend = safeStorage.getSelectedStorageBackend() as KnownStorageProvider;',
+  '\\t\\t\\t\\tconst secureBackends = new Set<KnownStorageProvider>([KnownStorageProvider.gnomeAny, KnownStorageProvider.gnomeLibsecret, KnownStorageProvider.gnomeKeyring, KnownStorageProvider.kwallet, KnownStorageProvider.kwallet5, KnownStorageProvider.kwallet6]);',
+  '\\t\\t\\t\\treturn Promise.resolve(secureBackends.has(backend));',
+  '\\t\\t\\t} catch (e) {',
+  '\\t\\t\\t\\tthis.logService.error(e);',
+  '\\t\\t\\t\\treturn Promise.resolve(false);',
+  '\\t\\t\\t}',
+  '\\t\\t}',
+  '\\t\\treturn Promise.resolve(true);'
+].join(String.fromCharCode(10));
+if (encryptionMain.includes(oldAvailability)) {
+  encryptionMain = encryptionMain.replace(oldAvailability, secureAvailability);
+} else if (!encryptionMain.includes("return Promise.resolve(secureBackends.has(backend));")) {
+  throw new Error('Could not locate secure-storage availability method.');
+}
+const setPlainStart = encryptionMain.indexOf('\\tasync setUsePlainTextEncryption(): Promise<void> {');
+const setPlainEnd = encryptionMain.indexOf('\\n\\t}', setPlainStart) + '\\n\\t}'.length;
+if (setPlainStart < 0 || setPlainEnd <= setPlainStart) {
+  throw new Error('Could not locate the plain-text credential storage method.');
+}
+encryptionMain = encryptionMain.slice(0, setPlainStart) + [
+  '\\tasync setUsePlainTextEncryption(): Promise<void> {',
+  "\\t\\tthrow new Error('Plain-text credential storage is disabled in this V-Pen build. Configure the operating-system credential manager instead.');",
+  '\\t}'
+].join(String.fromCharCode(10)) + encryptionMain.slice(setPlainEnd);
+await fs.writeFile(encryptionMainPath, encryptionMain);
+
 const workspaceTrustPath = path.join(source, 'src/vs/workbench/services/workspaces/common/workspaceTrust.ts');
 let workspaceTrust = await fs.readFile(workspaceTrustPath, 'utf8');
 const vulnerableTrustReturn = 'return !!this.configurationService.getValue(WORKSPACE_TRUST_ENABLED);';
