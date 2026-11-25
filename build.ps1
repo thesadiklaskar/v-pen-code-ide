@@ -97,57 +97,7 @@ if ($actualNode -ne $expectedNode) {
 
 Write-Host "Using Node.js $actualNode from $nodeDirectory" -ForegroundColor Green
 
-# npm 10 bundled node-gyp 10.1 cannot identify Visual Studio 18 (2026).
-# Bootstrap a pinned, isolated npm release which includes node-gyp 12.4+,
-# without changing the user's NVM-managed/global npm installation.
-$requiredNpm = "11.21.2"
-$npmBootstrapRoot = Join-Path $repoRoot ".build-tools\npm"
-$npmPackageRoot = Join-Path $npmBootstrapRoot "node_modules\npm"
-$localNpmCli = Join-Path $npmPackageRoot "bin\npm-cli.js"
-$npmPackageJson = Join-Path $npmPackageRoot "package.json"
-$nodeGypPackageJson = Join-Path $npmPackageRoot "node_modules\node-gyp\package.json"
-
-$needsNpmBootstrap = $true
-if ((Test-Path -LiteralPath $npmPackageJson -PathType Leaf) -and
-    (Test-Path -LiteralPath $nodeGypPackageJson -PathType Leaf) -and
-    (Test-Path -LiteralPath $localNpmCli -PathType Leaf)) {
-    $installedNpm = Get-Content -LiteralPath $npmPackageJson -Raw | ConvertFrom-Json
-    $installedNodeGyp = Get-Content -LiteralPath $nodeGypPackageJson -Raw | ConvertFrom-Json
-    if ($installedNpm.version -eq $requiredNpm -and
-        [Version]$installedNodeGyp.version -ge [Version]"12.1.0") {
-        $needsNpmBootstrap = $false
-    }
-}
-
-if ($needsNpmBootstrap) {
-    Write-Host "Preparing isolated npm $requiredNpm (Visual Studio 2026-compatible node-gyp)..." -ForegroundColor Cyan
-    New-Item -ItemType Directory -Path $npmBootstrapRoot -Force | Out-Null
-    Invoke-Checked -FilePath $npmCmd -ArgumentList @(
-        "install",
-        "--prefix", $npmBootstrapRoot,
-        "--no-save",
-        "--no-package-lock",
-        "--ignore-scripts",
-        "--no-audit",
-        "--no-fund",
-        "npm@$requiredNpm"
-    )
-}
-
-if (-not (Test-Path -LiteralPath $localNpmCli -PathType Leaf)) {
-    throw "Could not bootstrap the isolated npm CLI at $localNpmCli. Check internet access and rerun the build."
-}
-
-$localNpmPackage = Get-Content -LiteralPath $npmPackageJson -Raw | ConvertFrom-Json
-$localNodeGypPackage = Get-Content -LiteralPath $nodeGypPackageJson -Raw | ConvertFrom-Json
-if ($localNpmPackage.version -ne $requiredNpm) {
-    throw "Expected isolated npm $requiredNpm, found $($localNpmPackage.version)."
-}
-if ([Version]$localNodeGypPackage.version -lt [Version]"12.1.0") {
-    throw "npm $requiredNpm must bundle node-gyp 12.1.0 or newer for Visual Studio 2026; found $($localNodeGypPackage.version)."
-}
-
-Write-Host "Using isolated npm $($localNpmPackage.version) with node-gyp $($localNodeGypPackage.version)" -ForegroundColor Green
+Write-Host "Using npm $((& $npmCmd --version).Trim())"
 
 # The pinned upstream Void source officially targets Visual Studio 2022 on Windows.
 # Its preinstall check only recognises VS 2022/2019/2017; force node-gyp to the
@@ -229,16 +179,16 @@ Write-Host "Applying Voidpen identity and privacy defaults..."
 Invoke-Checked -FilePath $nodeExe -ArgumentList @((Join-Path $repoRoot "scripts\apply-branding.mjs"))
 
 Write-Host "Installing locked dependencies..."
-Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "ci", "--no-audit", "--no-fund") -WorkingDirectory $sourceRoot
+Invoke-Checked -FilePath $npmCmd -ArgumentList @("ci", "--no-audit", "--no-fund") -WorkingDirectory $sourceRoot
 
 Write-Host "Building embedded editor UI..."
-Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "run", "buildreact") -WorkingDirectory $sourceRoot
+Invoke-Checked -FilePath $npmCmd -ArgumentList @("run", "buildreact") -WorkingDirectory $sourceRoot
 
 Write-Host "Compiling Windows x64 editor..."
-Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "run", "gulp", "--", "vscode-win32-x64") -WorkingDirectory $sourceRoot
+Invoke-Checked -FilePath $npmCmd -ArgumentList @("run", "gulp", "--", "vscode-win32-x64") -WorkingDirectory $sourceRoot
 
 Write-Host "Packaging Windows user installer..."
-Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "run", "gulp", "--", "vscode-win32-x64-user-setup") -WorkingDirectory $sourceRoot
+Invoke-Checked -FilePath $npmCmd -ArgumentList @("run", "gulp", "--", "vscode-win32-x64-user-setup") -WorkingDirectory $sourceRoot
 
 $installerDirectory = Join-Path $sourceRoot ".build\win32-x64\user-setup"
 $installer = Get-ChildItem -Path $installerDirectory -Filter "*.exe" -File |
