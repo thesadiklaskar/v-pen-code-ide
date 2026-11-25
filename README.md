@@ -6,6 +6,14 @@ It is designed for individual engineers and teams building applications, infrast
 
 > **Important — security boundary:** Product telemetry and background update checks are disabled by default. V-Pen is not an operating-system sandbox. Cloud AI providers receive the prompts and code context sent to them. Extensions, MCP servers, terminals, and external tools run with the permissions of the logged-in operating-system user.
 
+## Architecture and ecosystem
+
+V-Pen is based on the open-source **Code - OSS / Visual Studio Code editor platform**, with a V-Pen-specific integrated AI coding layer and product identity. The desktop application is packaged with Electron. The first-party AI layer connects to the configured model providers and MCP servers.
+
+Extension discovery and package delivery are configured for **Open VSX**. This distribution does not use the Microsoft Visual Studio Marketplace.
+
+The repository preserves the applicable upstream and third-party license files and copyright notices. The proprietary V-Pen license applies only to original V-Pen-authored materials; it does not replace the licenses of the editor foundation, libraries, native modules, or other third-party components.
+
 ## What V-Pen includes
 
 ### Editor and development environment
