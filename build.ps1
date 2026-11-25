@@ -3,6 +3,7 @@ $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $sourceRoot = Join-Path $repoRoot "upstream\void"
+$materialThemeRoot = Join-Path $repoRoot "upstream\material-icon-theme"
 $expectedNode = "v20.18.2"
 
 function Invoke-Checked {
@@ -231,10 +232,45 @@ Write-Host "Initializing the pinned source tree..."
 Invoke-Checked -FilePath "git" -ArgumentList @("submodule", "update", "--init", "--recursive")
 # Discard generated patches from previous runs; all product changes are reapplied idempotently below.
 Invoke-Checked -FilePath "git" -ArgumentList @("-C", $sourceRoot, "reset", "--hard", "HEAD")
+Invoke-Checked -FilePath "git" -ArgumentList @("-C", $materialThemeRoot, "reset", "--hard", "HEAD")
 
 if (-not (Test-Path (Join-Path $sourceRoot "package.json"))) {
     throw "The source submodule is missing. Re-clone with: git clone --recurse-submodules https://github.com/WorkRCS/Voidpen.git"
 }
+
+Write-Host "Preparing the bundled Material Icon Theme..." -ForegroundColor Cyan
+$materialPackageJson = Join-Path $materialThemeRoot "package.json"
+$materialPackageLock = Join-Path $materialThemeRoot "package-lock.json"
+$materialNodeModules = Join-Path $materialThemeRoot "node_modules"
+$materialDistManifest = Join-Path $materialThemeRoot "dist\material-icons.json"
+$materialDistExtension = Join-Path $materialThemeRoot "dist\extension\desktop\extension.cjs"
+if (-not (Test-Path -LiteralPath $materialPackageJson -PathType Leaf) -or -not (Test-Path -LiteralPath $materialPackageLock -PathType Leaf)) {
+    throw "The pinned Material Icon Theme source or lockfile is missing."
+}
+if (-not (Test-Path -LiteralPath (Join-Path $materialNodeModules ".bin\tsx.cmd") -PathType Leaf) -or -not (Test-Path -LiteralPath (Join-Path $materialNodeModules ".bin\esbuild.cmd") -PathType Leaf)) {
+    $previousPuppeteerSkipDownload = $env:PUPPETEER_SKIP_DOWNLOAD
+    $env:PUPPETEER_SKIP_DOWNLOAD = "true"
+    try {
+        Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "ci", "--no-audit", "--no-fund") -WorkingDirectory $materialThemeRoot
+    }
+    finally {
+        if ($null -eq $previousPuppeteerSkipDownload) {
+            Remove-Item Env:PUPPETEER_SKIP_DOWNLOAD -ErrorAction SilentlyContinue
+        }
+        else {
+            $env:PUPPETEER_SKIP_DOWNLOAD = $previousPuppeteerSkipDownload
+        }
+    }
+}
+Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "run", "build") -WorkingDirectory $materialThemeRoot
+if (-not (Test-Path -LiteralPath $materialDistManifest -PathType Leaf) -or -not (Test-Path -LiteralPath $materialDistExtension -PathType Leaf)) {
+    throw "Material Icon Theme build did not generate its manifest and bundled extension entrypoint."
+}
+$materialIconCount = @(Get-ChildItem -LiteralPath (Join-Path $materialThemeRoot "icons") -Filter "*.svg" -File).Count
+if ($materialIconCount -lt 800) {
+    throw "The Material Icon Theme build produced only $materialIconCount SVG assets; at least 800 are expected."
+}
+Write-Host "Material Icon Theme built: $materialIconCount SVG assets." -ForegroundColor Green
 
 Write-Host "Validating V-Pen firewall PowerShell scripts..."
 $scriptsDirectory = Join-Path $repoRoot "scripts"
