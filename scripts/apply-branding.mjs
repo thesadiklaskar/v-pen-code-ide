@@ -130,4 +130,40 @@ gulpSource = gulpSource.replaceAll("'Microsoft Corporation'", JSON.stringify(pub
 gulpSource = gulpSource.replaceAll("'Copyright (C) 2022 Microsoft. All rights reserved'", JSON.stringify(`Copyright (C) ${new Date().getFullYear()} ${publisher}. All rights reserved`));
 await fs.writeFile(gulpPath, gulpSource);
 
+// Replace only visible brand copy; internal Void-prefixed implementation identifiers stay intact.
+const patchVisibleCopy = async (relativePath, replacements) => {
+  const filename = path.join(source, relativePath);
+  let contents = await fs.readFile(filename, 'utf8');
+  for (const [from, to] of replacements) {
+    contents = contents.replaceAll(from, to);
+  }
+  await fs.writeFile(filename, contents);
+};
+
+await patchVisibleCopy('src/vs/workbench/contrib/void/browser/sidebarPane.ts', [
+  ['Open Void Sidebar', `Open ${displayName} Sidebar`]
+]);
+
+await patchVisibleCopy('src/vs/workbench/contrib/void/browser/voidSettingsPane.ts', [
+  [\"Void\\'s Settings\", `${displayName}\\'s Settings`],
+  [\"Void\\'s Settings Pane\", `${displayName}\\'s Settings Pane`],
+  ['Void: Toggle Settings', `${displayName}: Toggle Settings`],
+  ['Void: Open Settings', `${displayName}: Open Settings`]
+]);
+
+await patchVisibleCopy('src/vs/workbench/contrib/void/browser/react/src/void-onboarding/VoidOnboarding.tsx', [
+  ['Welcome to Void', `Welcome to ${displayName}`],
+  ['Enter the Void', `Enter ${displayName}`],
+  ['Slice of Void image', `${displayName} logo`],
+  ['Void automatically detects locally running models and enables them.', `${displayName} automatically detects locally running models and enables them.`],
+  ['[Email us](mailto:founders@voideditor.com)', `[Contact support](${website}/issues)`]
+]);
+
+await patchVisibleCopy('src/vs/workbench/contrib/void/browser/react/src/void-settings-tsx/Settings.tsx', [
+  ['comes packaged with Void', `comes packaged with ${displayName}`],
+  ['Model not recognized by Void.', `Model not recognized by ${displayName}.`],
+  ['Void recognizes ', `${displayName} recognizes `],
+  ['Void automatically detects locally running models and enables them.', `${displayName} automatically detects locally running models and enables them.`]
+]);
+
 console.log(`Applied ${displayName} branding; product version is ${version}.`);
