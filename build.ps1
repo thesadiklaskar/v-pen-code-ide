@@ -345,8 +345,10 @@ try {
     }
     Write-Host "Required Gulp tasks are registered." -ForegroundColor Green
 
-    $innoCompiler = (& $nodeExe -e "const path = require('node:path'); const entry = require.resolve('innosetup'); process.stdout.write(path.join(path.dirname(path.dirname(entry)), 'bin', 'ISCC.exe'))" 2>$null).Trim()
+    $innoCompilerOutput = & $nodeExe -e "const path = require('node:path'); const entry = require.resolve('innosetup'); process.stdout.write(path.join(path.dirname(path.dirname(entry)), 'bin', 'ISCC.exe'))" 2>$null
     $innoResolveExitCode = $LASTEXITCODE
+    $innoCompiler = [string]($innoCompilerOutput | Select-Object -First 1)
+    $innoCompiler = $innoCompiler.Trim()
     if ($innoResolveExitCode -ne 0 -or -not $innoCompiler) {
         throw "The installed innosetup npm package cannot resolve its ISCC.exe compiler. Refusing to compile before the installer toolchain is ready."
     }
