@@ -304,6 +304,15 @@ $privacyVerifier = Join-Path (Join-Path $repoRoot "scripts") "verify-privacy-def
 Invoke-Checked -FilePath $nodeExe -ArgumentList @("--check", $privacyVerifier)
 Invoke-Checked -FilePath $nodeExe -ArgumentList @($privacyVerifier)
 
+# Preflight the bundled extension's production dependency tree before the
+# expensive editor compile. This is the same npm-list check VS Code's extension
+# packaging pipeline performs; a missing runtime package must fail here.
+Write-Host "Checking bundled Material Icon Theme runtime dependencies..." -ForegroundColor Cyan
+$materialExtensionTarget = Join-Path $sourceRoot "extensions\material-icon-theme"
+Invoke-Checked -FilePath $nodeExe -ArgumentList @(
+    $localNpmCli, "list", "--production", "--parseable", "--depth=99999", "--loglevel=error"
+) -WorkingDirectory $materialExtensionTarget
+
 Write-Host "Installing locked dependencies..."
 # Several native addons compile the shared @vscode/node-addon-api project. Serialize lifecycle scripts to avoid concurrent MSBuild .tlog file locks on Windows.
 Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "ci", "--no-audit", "--no-fund", "--foreground-scripts") -WorkingDirectory $sourceRoot
