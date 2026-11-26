@@ -248,7 +248,10 @@ requireCheck(welcomeCss.includes('V-Pen Welcome page branding:'), 'V-Pen Welcome
 const windowsBuildScript = await fs.readFile(path.join(root, 'build.ps1'), 'utf8');
 requireCheck(
   windowsBuildScript.includes('npm_package_config_node_gyp_msvs_version = "2022"') &&
-  windowsBuildScript.includes("new Finder({ major: 20 }, requestedVersion).findVisualStudio()"),
+  windowsBuildScript.includes("new Finder({ major: 20 }, requestedVersion).findVisualStudio()") &&
+  windowsBuildScript.includes("process.env.NODE_GYP_NULL_LOGGER = '1';") &&
+  windowsBuildScript.includes("NODE_GYP_PREFLIGHT_ERROR:"),
+
   'The Windows build must pin node-gyp to VS2022 and verify the selected Visual Studio instance before native compilation.'
 );
 requireCheck(
