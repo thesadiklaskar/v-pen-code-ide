@@ -223,21 +223,17 @@ if ($missingVs2022Components.Count -gt 0) {
     }
 }
 
-# Pin node-gyp itself to this exact VS2022 instance. node-gyp 12 uses
-# npm_package_config_node_gyp_msvs_version (npm 11-compatible) when choosing
-# Visual Studio; GYP_MSVS_VERSION is only set later by node-gyp after selection.
-$vs2022InstallationVersion = (& $vswherePath -latest -version "[17.0,18.0)" -products Microsoft.VisualStudio.Product.Community -property installationVersion 2>$null |
-    Select-Object -First 1)
-if (-not $vs2022InstallationVersion -or $vs2022InstallationVersion -notmatch '^17\.') {
-    throw "Could not determine the VS2022 installation version for node-gyp: '$vs2022InstallationVersion'."
-}
-$env:VCINSTALLDIR = Join-Path $vs2022InstallPath "VC"
-$env:VSINSTALLDIR = $vs2022InstallPath
-$env:VSCMD_VER = $vs2022InstallationVersion
+# Pin node-gyp itself to VS2022. node-gyp 12 reads this npm 11-compatible
+# environment key and filters discovered Visual Studio installations by year.
+# Leave VCINSTALLDIR unset so node-gyp can enumerate the full VS instance and
+# retain its discovered Windows SDK/component metadata.
 $env:npm_package_config_node_gyp_msvs_version = "2022"
+Remove-Item Env:VCINSTALLDIR -ErrorAction SilentlyContinue
+Remove-Item Env:VSINSTALLDIR -ErrorAction SilentlyContinue
+Remove-Item Env:VSCMD_VER -ErrorAction SilentlyContinue
 Remove-Item Env:GYP_MSVS_VERSION -ErrorAction SilentlyContinue
 
-# Prove that the exact node-gyp bundled with the isolated npm selects the same
+# Prove that the exact node-gyp bundled with the isolated npm selects this
 # VS2022 instance before npm ci starts building native addons.
 $nodeGypRoot = Join-Path $npmPackageRoot "node_modules\node-gyp"
 $nodeGypFinder = Join-Path $nodeGypRoot "lib\find-visualstudio.js"
@@ -288,8 +284,10 @@ if (-not $nodeGypProbeJson) {
     throw ("node-gyp preflight did not return its selected Visual Studio details: " + ($nodeGypProbeOutput -join " "))
 }
 $nodeGypSelectedVs = $nodeGypProbeJson | ConvertFrom-Json
+$selectedVsPath = [System.IO.Path]::GetFullPath($nodeGypSelectedVs.path).TrimEnd([char]92)
+$expectedVsPath = [System.IO.Path]::GetFullPath($vs2022InstallPath).TrimEnd([char]92)
 if ($nodeGypSelectedVs.versionYear -ne 2022 -or $nodeGypSelectedVs.toolset -ne "v143" -or
-    $nodeGypSelectedVs.path.TrimEnd('\') -ne $vs2022InstallPath.TrimEnd('\')) {
+    $selectedVsPath -ine $expectedVsPath) {
     throw "node-gyp selected '$($nodeGypSelectedVs.version)' at '$($nodeGypSelectedVs.path)' instead of the required VS2022/v143 instance."
 }
 Write-Host "node-gyp confirmed Visual Studio 2022 / v143: $($nodeGypSelectedVs.path)" -ForegroundColor Green
