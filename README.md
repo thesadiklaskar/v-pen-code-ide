@@ -231,33 +231,75 @@ V-Pen does not claim benchmark superiority over another commercial editor. Model
 
 ### Windows installer
 
-![V-Pen Windows installer — screen 1](<https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Setup%20-%20V-Pen%20(User)%2011_25_2026%208_53_02%20PM.png>)
+<table>
+  <tbody>
+    <tr>
+      <td align="center">
+        <strong>Installer screen 1</strong><br>
+        <img src="https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Setup%20-%20V-Pen%20(User)%2011_25_2026%208_53_02%20PM.png" alt="V-Pen Windows installer — screen 1" width="100%">
+      </td>
+      <td align="center">
+        <strong>Installer screen 2</strong><br>
+        <img src="https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Setup%20-%20V-Pen%20(User)%2011_25_2026%208_53_08%20PM.png" alt="V-Pen Windows installer — screen 2" width="100%">
+      </td>
+      <td align="center">
+        <strong>Installer screen 3</strong><br>
+        <img src="https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Setup%20-%20V-Pen%20(User)%2011_25_2026%208_53_12%20PM.png" alt="V-Pen Windows installer — screen 3" width="100%">
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <strong>Installer screen 4</strong><br>
+        <img src="https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Setup%20-%20V-Pen%20(User)%2011_25_2026%208_54_16%20PM.png" alt="V-Pen Windows installer — screen 4" width="100%">
+      </td>
+      <td></td>
+      <td></td>
+    </tr>
+  </tbody>
+</table>
 
-![V-Pen Windows installer — screen 2](<https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Setup%20-%20V-Pen%20(User)%2011_25_2026%208_53_08%20PM.png>)
+### Branding, settings, and editor
 
-![V-Pen Windows installer — screen 3](<https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Setup%20-%20V-Pen%20(User)%2011_25_2026%208_53_12%20PM.png>)
-
-![V-Pen Windows installer — screen 4](<https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Setup%20-%20V-Pen%20(User)%2011_25_2026%208_54_16%20PM.png>)
-
-### Branding reference
-
-![V-Pen branding reference](<https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/%E0%A6%AC%E0%A7%8D%E0%A6%B0%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A1%E0%A6%BF%E0%A6%82%20%E0%A6%AA%E0%A6%B0%E0%A6%BF%E0%A6%AC%E0%A6%B0%E0%A7%8D%E0%A6%A4%E0%A6%A8%20%E0%A6%AA%E0%A6%B0%E0%A6%BF%E0%A6%95%E0%A6%B2%E0%A7%8D%E0%A6%AA%E0%A6%A8%E0%A6%BE%20(4)%20-%20Google%20Chrome%2011_26_2026%208_02_03%20PM.png>)
-
-### Settings and configuration
-
-![V-Pen settings — screen 1](<https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen's%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_05%20PM.png>)
-
-![V-Pen settings — screen 2](<https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen's%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_10%20PM.png>)
-
-![V-Pen settings — screen 3](<https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen's%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_12%20PM.png>)
-
-![V-Pen settings — screen 4](<https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen's%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_18%20PM.png>)
-
-![V-Pen settings — screen 5](<https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen's%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_24%20PM.png>)
-
-### Editor workspace
-
-![V-Pen editor workspace with a Go source file](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/main.go%20-%20monitor_me%20-%20V-Pen%2011_26_2026%207_57_04%20PM.png)
+<table>
+  <tbody>
+    <tr>
+      <td align="center">
+        <strong>Branding reference</strong><br>
+        <img src="https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/%E0%A6%AC%E0%A7%8D%E0%A6%B0%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A1%E0%A6%BF%E0%A6%82%20%E0%A6%AA%E0%A6%B0%E0%A6%BF%E0%A6%AC%E0%A6%B0%E0%A7%8D%E0%A6%A4%E0%A6%A8%20%E0%A6%AA%E0%A6%B0%E0%A6%BF%E0%A6%95%E0%A6%B2%E0%A7%8D%E0%A6%AA%E0%A6%A8%E0%A6%BE%20(4)%20-%20Google%20Chrome%2011_26_2026%208_02_03%20PM.png" alt="V-Pen branding reference" width="100%">
+      </td>
+      <td align="center">
+        <strong>Settings — screen 1</strong><br>
+        <img src="https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen's%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_05%20PM.png" alt="V-Pen settings — screen 1" width="100%">
+      </td>
+      <td align="center">
+        <strong>Settings — screen 2</strong><br>
+        <img src="https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen's%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_10%20PM.png" alt="V-Pen settings — screen 2" width="100%">
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <strong>Settings — screen 3</strong><br>
+        <img src="https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen's%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_12%20PM.png" alt="V-Pen settings — screen 3" width="100%">
+      </td>
+      <td align="center">
+        <strong>Settings — screen 4</strong><br>
+        <img src="https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen's%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_18%20PM.png" alt="V-Pen settings — screen 4" width="100%">
+      </td>
+      <td align="center">
+        <strong>Settings — screen 5</strong><br>
+        <img src="https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen's%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_24%20PM.png" alt="V-Pen settings — screen 5" width="100%">
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <strong>Editor workspace</strong><br>
+        <img src="https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/main.go%20-%20monitor_me%20-%20V-Pen%2011_26_2026%207_57_04%20PM.png" alt="V-Pen editor workspace with a Go source file" width="100%">
+      </td>
+      <td></td>
+      <td></td>
+    </tr>
+  </tbody>
+</table>
 
 ## License
 
