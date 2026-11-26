@@ -181,13 +181,38 @@ if (materialSourceIcons.length < 800) {
 const materialDistManifest = path.join(materialThemeSource, 'dist', 'material-icons.json');
 const materialDistDesktop = path.join(materialThemeSource, 'dist', 'extension', 'desktop', 'extension.cjs');
 const materialDistWeb = path.join(materialThemeSource, 'dist', 'extension', 'web', 'extension.cjs');
-for (const requiredPath of [materialDistManifest, materialDistDesktop, materialDistWeb, path.join(materialThemeSource, 'LICENSE')]) {
+for (const requiredPath of [materialDistManifest, materialDistDesktop, materialDistWeb, path.join(materialThemeSource, 'LICENSE'), path.join(materialThemeSource, 'build', 'esbuild.config.ts')]) {
   await fs.access(requiredPath).catch(() => { throw new Error(`The Material Icon Theme build output is missing: ${path.relative(root, requiredPath)}`); });
 }
+
+// The upstream extension bundles its runtime dependencies (including chroma-js)
+// into dist/extension/*.cjs. Keep the extension manifest free of install-time
+// dependencies so VS Code's npm-list packaging check does not look for a
+// node_modules tree that is intentionally not shipped.
+const materialEsbuildConfig = await fs.readFile(path.join(materialThemeSource, 'build', 'esbuild.config.ts'), 'utf8');
+if (!/bundle:\\s*true/.test(materialEsbuildConfig) ||
+    !/external:\\s*\\[\\s*['"]vscode['"]\\s*\\]/.test(materialEsbuildConfig) ||
+    /external:\\s*\\[[^\\]]*['"]chroma-js['"]/.test(materialEsbuildConfig)) {
+  throw new Error('Material Icon Theme runtime dependencies are no longer fully bundled; review its esbuild configuration before packaging.');
+}
+const materialDesktopBundle = await fs.readFile(materialDistDesktop, 'utf8');
+if (/require\\s*\\(\\s*['"]chroma-js['"]\\s*\\)/.test(materialDesktopBundle) ||
+    /from\\s+['"]chroma-js['"]/.test(materialDesktopBundle)) {
+  throw new Error('The Material Icon Theme desktop bundle still imports chroma-js externally.');
+}
+
+const bundledMaterialPackage = { ...materialPackage };
+delete bundledMaterialPackage.dependencies;
+delete bundledMaterialPackage.devDependencies;
+delete bundledMaterialPackage.scripts;
+delete bundledMaterialPackage.allowScripts;
+
 await fs.rm(materialThemeTarget, { recursive: true, force: true });
 await fs.mkdir(materialThemeTarget, { recursive: true });
 for (const filename of await fs.readdir(materialThemeSource)) {
-  if (filename === 'package.json' || filename === 'LICENSE' || filename === 'logo.png' || /^package\.nls(?:\..+)?\.json$/.test(filename)) {
+  if (filename === 'package.json') {
+    await fs.writeFile(path.join(materialThemeTarget, filename), JSON.stringify(bundledMaterialPackage, null, 2) + String.fromCharCode(10));
+  } else if (filename === 'LICENSE' || filename === 'logo.png' || /^package\\.nls(?:\\..+)?\\.json$/.test(filename)) {
     await fs.copyFile(path.join(materialThemeSource, filename), path.join(materialThemeTarget, filename));
   }
 }
