@@ -122,6 +122,7 @@ const brandPngBase64 = (await fs.readFile(brandPath)).toString('base64');
 const brandDataUri = `data:image/png;base64,${brandPngBase64}`;
 requireCheck(editorGroupCss.includes(`background-image: url('${brandDataUri}')`) && !editorGroupCss.includes("url('./void_cube_noshadow.png')"), 'The empty-editor watermark and shared VoidIcon must render the supplied V-Pen logo, not the upstream cube.');
 requireCheck(onboarding.includes(`style={{ backgroundImage: "url('${brandDataUri}')" }}`), 'The V-Pen onboarding logo must explicitly render the supplied brand image.');
+requireCheck(onboarding.includes("divRef.current.style.opacity = '100%'") && onboarding.includes("divRef.current.style.filter = 'none'") && !onboarding.includes("invert(1)"), 'The V-Pen onboarding logo must remain full-opacity and preserve its original brand colors in light and dark themes.');
 requireCheck(welcomeCss.includes(brandDataUri) && welcomeCss.includes('vpen-welcome-brand-logo'), 'The no-folder Welcome surface must render the supplied V-Pen logo.');
 requireCheck(!linuxDesktop.includes('Code Editing. Redefined.') && !linuxDesktop.includes('Keywords=vscode;'), 'Linux desktop launcher must not retain generic upstream product branding.');
 requireCheck(!linuxUrlDesktop.includes('Code Editing. Redefined.') && !linuxUrlDesktop.includes('Keywords=vscode;'), 'Linux URL handler launcher must not retain generic upstream product branding.');
@@ -260,8 +261,15 @@ for (const relativePath of logoFiles) {
   requireCheck(asset.equals(brand), 'Product logo does not match assets/brand.png: ' + relativePath);
 }
 const brandIco = await fs.readFile(path.join(root, 'assets', 'brand.ico'));
-const serverFavicon = await fs.readFile(path.join(source, 'resources', 'server', 'favicon.ico'));
-requireCheck(serverFavicon.equals(brandIco), 'Web/server favicon must use the generated V-Pen application icon.');
+for (const relativePath of [
+  'resources/win32/code.ico',
+  'resources/win32/default.ico',
+  'void_icons/code.ico',
+  'resources/server/favicon.ico'
+]) {
+  const icon = await fs.readFile(path.join(source, relativePath));
+  requireCheck(icon.equals(brandIco), 'Product ICO must use the generated V-Pen application icon: ' + relativePath);
+}
 const appImagePng = await fs.readFile(path.join(source, 'scripts', 'appimage', 'void.png'));
 const serverPng192 = await fs.readFile(path.join(source, 'resources', 'server', 'code-192.png'));
 const serverPng512 = await fs.readFile(path.join(source, 'resources', 'server', 'code-512.png'));
@@ -272,6 +280,72 @@ requireCheck(hasPngSize(serverPng192, 192, 192), 'Web/server 192px icon must be 
 requireCheck(hasPngSize(serverPng512, 512, 512), 'Web/server 512px icon must be generated from V-Pen artwork.');
 const darwinIcon = await fs.readFile(path.join(source, 'resources', 'darwin', 'code.icns'));
 requireCheck(darwinIcon.length > 1024 && darwinIcon.subarray(0, 4).toString('ascii') === 'icns' && darwinIcon.readUInt32BE(4) === darwinIcon.length, 'macOS application icon must be a valid generated ICNS container.');
+
+const brandAssetPreparation = await fs.readFile(path.join(root, 'scripts', 'prepare-brand-assets.ps1'), 'utf8');
+requireCheck(
+  brandAssetPreparation.includes('Get-ScaledPngBytes -BaseBitmap $canvas -Size 192') &&
+  brandAssetPreparation.includes('Get-ScaledPngBytes -BaseBitmap $canvas -Size 512') &&
+  brandAssetPreparation.includes('(Join-Path $appImageDirectory "void.png")'),
+  'AppImage and web/server scaled icons must be generated from the supplied assets/brand.png source.'
+);
+
+// Recursively inspect app-owned image resources whose filenames identify them
+// as old Void/cube artwork. The third-party extension tree is intentionally
+// excluded so language/file icons and provider logos are not modified.
+const logoAssetRoots = [
+  'src/vs/workbench/browser',
+  'src/vs/workbench/contrib/void',
+  'src/vs/workbench/contrib/welcomeGettingStarted',
+  'resources/win32',
+  'resources/linux',
+  'resources/server',
+  'resources/darwin',
+  'scripts/appimage',
+  'void_icons'
+];
+const legacyLogoFilename = /(?:void|cube|cubecircled|slice[_-]?of[_-]?void|logo[_-]?cube)/i;
+const generatedBrandRasterPaths = new Set([
+  'scripts/appimage/void.png',
+  'resources/server/code-192.png',
+  'resources/server/code-512.png'
+]);
+const walkImageFiles = async directory => {
+  const entries = await fs.readdir(directory, { withFileTypes: true });
+  const found = [];
+  for (const entry of entries) {
+    const absolute = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      if (!['node_modules', '.git', 'out', 'dist', '.build'].includes(entry.name)) {
+        found.push(...await walkImageFiles(absolute));
+      }
+    } else if (entry.isFile() && /\\.(?:png|ico|svg|icns|bmp|jpe?g|webp)$/i.test(entry.name) && legacyLogoFilename.test(entry.name)) {
+      found.push(absolute);
+    }
+  }
+  return found;
+};
+const discoveredLegacyLogoAssets = [];
+for (const relativeRoot of logoAssetRoots) {
+  discoveredLegacyLogoAssets.push(...await walkImageFiles(path.join(source, relativeRoot)));
+}
+for (const absolutePath of discoveredLegacyLogoAssets) {
+  const relativePath = path.relative(source, absolutePath).split(path.sep).join('/');
+  if (generatedBrandRasterPaths.has(relativePath)) continue;
+  const extension = path.extname(absolutePath).toLowerCase();
+  const asset = await fs.readFile(absolutePath);
+  if (extension === '.png') {
+    requireCheck(asset.equals(brand), 'Legacy-named product PNG must be replaced by assets/brand.png: ' + relativePath);
+  } else if (extension === '.ico') {
+    requireCheck(asset.equals(brandIco), 'Legacy-named product ICO must be replaced by assets/brand.ico: ' + relativePath);
+  } else if (extension === '.svg') {
+    requireCheck(asset.toString('utf8').includes(brandDataUri), 'Legacy-named product SVG must embed the supplied V-Pen artwork: ' + relativePath);
+  } else if (extension === '.icns') {
+    requireCheck(asset.length > 1024 && asset.subarray(0, 4).toString('ascii') === 'icns' && asset.readUInt32BE(4) === asset.length, 'Legacy-named product ICNS must be a valid generated V-Pen icon: ' + relativePath);
+  } else {
+    requireCheck(false, 'Unhandled legacy-named product artwork format remains: ' + relativePath);
+  }
+}
+console.log(`Audited ${discoveredLegacyLogoAssets.length} legacy-named image assets in app-owned UI/resource folders.`);
 
 const workbenchSvg = await read('src/vs/workbench/browser/media/code-icon.svg');
 requireCheck(workbenchSvg.includes('data:image/png;base64,' + brand.toString('base64')), 'Workbench product mark does not embed the supplied artwork.');
