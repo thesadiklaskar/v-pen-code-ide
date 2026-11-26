@@ -204,6 +204,11 @@ if (/require\s*\(\s*['"]chroma-js['"]\s*\)/.test(materialDesktopBundle) ||
 const bundledMaterialPackage = { ...materialPackage };
 delete bundledMaterialPackage.dependencies;
 delete bundledMaterialPackage.devDependencies;
+delete bundledMaterialPackage.optionalDependencies;
+delete bundledMaterialPackage.peerDependencies;
+delete bundledMaterialPackage.peerDependenciesMeta;
+delete bundledMaterialPackage.bundledDependencies;
+delete bundledMaterialPackage.bundleDependencies;
 delete bundledMaterialPackage.scripts;
 delete bundledMaterialPackage.allowScripts;
 
