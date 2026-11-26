@@ -263,7 +263,7 @@ const onboardingNewline = onboardingLogoSource.includes('\r\n') ? '\r\n' : '\n';
 if (legacyThemeModePattern.test(onboardingLogoSource)) {
   onboardingLogoSource = onboardingLogoSource.replace(
     legacyThemeModePattern,
-    (_match, indentation) => \`${indentation}// \${brandedThemeModeComment}\${onboardingNewline}\`
+    (_match, indentation) => indentation + '// ' + brandedThemeModeComment + onboardingNewline
   );
 } else if (!onboardingLogoSource.includes(brandedThemeModeComment)) {
   throw new Error('Could not find the upstream theme-mode lines in the onboarding logo component.');
