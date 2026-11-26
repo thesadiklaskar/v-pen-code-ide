@@ -317,6 +317,62 @@ Write-Host "Installing locked dependencies..."
 # Several native addons compile the shared @vscode/node-addon-api project. Serialize lifecycle scripts to avoid concurrent MSBuild .tlog file locks on Windows.
 Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "ci", "--no-audit", "--no-fund", "--foreground-scripts") -WorkingDirectory $sourceRoot
 
+# Preflight the complete Windows packaging toolchain BEFORE the multi-minute
+# editor compile. The upstream gulp tasks resolve ISCC.exe and copy updater
+# binaries only at the end of the build unless we validate them here.
+Write-Host "Preflighting Windows compile and installer prerequisites..." -ForegroundColor Cyan
+$gulpCli = Join-Path $sourceRoot "node_modules\\gulp\\bin\\gulp.js"
+if (-not (Test-Path -LiteralPath $gulpCli -PathType Leaf)) {
+    throw "The installed Gulp CLI is missing: $gulpCli"
+}
+
+$gulpTasks = @(& $nodeExe $gulpCli "--tasks-simple" 2>&1)
+if ($LASTEXITCODE -ne 0) {
+    throw ("Could not enumerate upstream Gulp tasks before compilation: " + ($gulpTasks -join " "))
+}
+$requiredGulpTasks = @(
+    "vscode-win32-x64",
+    "vscode-win32-x64-inno-updater",
+    "vscode-win32-x64-user-setup"
+)
+foreach ($requiredTask in $requiredGulpTasks) {
+    if ($gulpTasks -notcontains $requiredTask) {
+        throw "The upstream build does not expose required task '$requiredTask'. Refusing to start the long compile."
+    }
+}
+Write-Host "Required Gulp tasks are registered." -ForegroundColor Green
+
+$innoCompiler = (& $nodeExe -e "const path = require('node:path'); const entry = require.resolve('innosetup'); process.stdout.write(path.join(path.dirname(path.dirname(entry)), 'bin', 'ISCC.exe'))" 2>$null).Trim()
+if ($LASTEXITCODE -ne 0 -or -not $innoCompiler) {
+    throw "The installed innosetup npm package cannot resolve its ISCC.exe compiler. Refusing to compile before the installer toolchain is ready."
+}
+if (-not (Test-Path -LiteralPath $innoCompiler -PathType Leaf)) {
+    throw "The Inno Setup compiler required by the final installer task is missing: $innoCompiler"
+}
+$innoCompilerInfo = Get-Item -LiteralPath $innoCompiler
+if ($innoCompilerInfo.Length -lt 1MB) {
+    throw "The Inno Setup compiler looks incomplete or corrupt: $innoCompiler"
+}
+
+$prebuildRequiredFiles = @(
+    @{ Path = (Join-Path $sourceRoot "build\\win32\\code.iss"); Label = "Inno Setup script" },
+    @{ Path = (Join-Path $sourceRoot "build\\win32\\inno_updater.exe"); Label = "Inno updater executable" },
+    @{ Path = (Join-Path $sourceRoot "build\\win32\\vcruntime140.dll"); Label = "Inno updater Visual C++ runtime" },
+    @{ Path = (Join-Path $sourceRoot "build\\azure-pipelines\\common\\sign-win32"); Label = "Windows signing helper" },
+    @{ Path = (Join-Path $sourceRoot "resources\\win32\\code.ico"); Label = "V-Pen Windows application icon" },
+    @{ Path = (Join-Path $sourceRoot "resources\\win32\\inno-brand.bmp"); Label = "V-Pen Inno Setup artwork" },
+    @{ Path = (Join-Path $sourceRoot "LICENSE.rtf"); Label = "Installer license document" }
+)
+foreach ($requiredFile in $prebuildRequiredFiles) {
+    if (-not (Test-Path -LiteralPath $requiredFile.Path -PathType Leaf)) {
+        throw "Missing $($requiredFile.Label): $($requiredFile.Path). Refusing to start the long compile."
+    }
+    if ((Get-Item -LiteralPath $requiredFile.Path).Length -lt 16) {
+        throw "$($requiredFile.Label) is unexpectedly small or empty: $($requiredFile.Path)"
+    }
+}
+Write-Host "Inno Setup compiler, updater files, signing helper, V-Pen icons, and installer license are present." -ForegroundColor Green
+
 Write-Host "Building embedded editor UI..."
 Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "run", "buildreact") -WorkingDirectory $sourceRoot
 
