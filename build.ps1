@@ -373,6 +373,9 @@ $prebuildRequiredFiles = @(
     @{ Path = (Join-Path $sourceRoot "resources\win32\inno-brand.bmp"); Label = "V-Pen Inno Setup artwork" },
     @{ Path = (Join-Path $sourceRoot "LICENSE.rtf"); Label = "Installer license document" }
 )
+$prebuildRequiredFiles += @(
+    @{ Path = (Join-Path $sourceRoot "build\azure-pipelines\common\sign.js"); Label = "Windows signing helper dependency" }
+)
 foreach ($requiredFile in $prebuildRequiredFiles) {
     if (-not (Test-Path -LiteralPath $requiredFile.Path -PathType Leaf)) {
         throw "Missing $($requiredFile.Label): $($requiredFile.Path). Refusing to start the long compile."
@@ -381,7 +384,16 @@ foreach ($requiredFile in $prebuildRequiredFiles) {
         throw "$($requiredFile.Label) is unexpectedly small or empty: $($requiredFile.Path)"
     }
 }
-Write-Host "Inno Setup compiler, updater files, signing helper, V-Pen icons, and installer license are present." -ForegroundColor Green
+
+# The Inno Setup script directly references all of these localized message files.
+$installerLanguages = @("de", "en", "es", "fr", "hu", "it", "ja", "ko", "pt-br", "ru", "tr", "zh-cn", "zh-tw")
+foreach ($language in $installerLanguages) {
+    $languageFile = Join-Path $sourceRoot "build\win32\i18n\messages.$language.isl"
+    if (-not (Test-Path -LiteralPath $languageFile -PathType Leaf) -or (Get-Item -LiteralPath $languageFile).Length -lt 16) {
+        throw "The Inno Setup script requires a missing or empty language resource: $languageFile. Refusing to start the long compile."
+    }
+}
+Write-Host "Inno Setup compiler, updater files, signing helper, V-Pen icons, license, and 13 language resources are present." -ForegroundColor Green
 
 # Verify the final installer destination is writable now, rather than discovering
 # a permissions/path issue only after the compile and installer stages finish.
