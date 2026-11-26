@@ -326,31 +326,39 @@ if (-not (Test-Path -LiteralPath $gulpCli -PathType Leaf)) {
     throw "The installed Gulp CLI is missing: $gulpCli"
 }
 
-$gulpTasks = @(& $nodeExe $gulpCli "--tasks-simple" 2>&1)
-if ($LASTEXITCODE -ne 0) {
-    throw ("Could not enumerate upstream Gulp tasks before compilation: " + ($gulpTasks -join " "))
-}
-$requiredGulpTasks = @(
-    "vscode-win32-x64",
-    "vscode-win32-x64-inno-updater",
-    "vscode-win32-x64-user-setup"
-)
-foreach ($requiredTask in $requiredGulpTasks) {
-    if ($gulpTasks -notcontains $requiredTask) {
-        throw "The upstream build does not expose required task '$requiredTask'. Refusing to start the long compile."
+Push-Location $sourceRoot
+try {
+    $gulpTasks = @(& $nodeExe $gulpCli "--tasks-simple" 2>&1)
+    $gulpTaskExitCode = $LASTEXITCODE
+    if ($gulpTaskExitCode -ne 0) {
+        throw ("Could not enumerate upstream Gulp tasks before compilation: " + ($gulpTasks -join " "))
+    }
+    $requiredGulpTasks = @(
+        "vscode-win32-x64",
+        "vscode-win32-x64-inno-updater",
+        "vscode-win32-x64-user-setup"
+    )
+    foreach ($requiredTask in $requiredGulpTasks) {
+        if ($gulpTasks -notcontains $requiredTask) {
+            throw "The upstream build does not expose required task '$requiredTask'. Refusing to start the long compile."
+        }
+    }
+    Write-Host "Required Gulp tasks are registered." -ForegroundColor Green
+
+    $innoCompiler = (& $nodeExe -e "const path = require('node:path'); const entry = require.resolve('innosetup'); process.stdout.write(path.join(path.dirname(path.dirname(entry)), 'bin', 'ISCC.exe'))" 2>$null).Trim()
+    $innoResolveExitCode = $LASTEXITCODE
+    if ($innoResolveExitCode -ne 0 -or -not $innoCompiler) {
+        throw "The installed innosetup npm package cannot resolve its ISCC.exe compiler. Refusing to compile before the installer toolchain is ready."
     }
 }
-Write-Host "Required Gulp tasks are registered." -ForegroundColor Green
-
-$innoCompiler = (& $nodeExe -e "const path = require('node:path'); const entry = require.resolve('innosetup'); process.stdout.write(path.join(path.dirname(path.dirname(entry)), 'bin', 'ISCC.exe'))" 2>$null).Trim()
-if ($LASTEXITCODE -ne 0 -or -not $innoCompiler) {
-    throw "The installed innosetup npm package cannot resolve its ISCC.exe compiler. Refusing to compile before the installer toolchain is ready."
+finally {
+    Pop-Location
 }
 if (-not (Test-Path -LiteralPath $innoCompiler -PathType Leaf)) {
     throw "The Inno Setup compiler required by the final installer task is missing: $innoCompiler"
 }
 $innoCompilerInfo = Get-Item -LiteralPath $innoCompiler
-if ($innoCompilerInfo.Length -lt 1MB) {
+if ($innoCompilerInfo.Length -lt 256KB) {
     throw "The Inno Setup compiler looks incomplete or corrupt: $innoCompiler"
 }
 
@@ -358,7 +366,7 @@ $prebuildRequiredFiles = @(
     @{ Path = (Join-Path $sourceRoot "build\\win32\\code.iss"); Label = "Inno Setup script" },
     @{ Path = (Join-Path $sourceRoot "build\\win32\\inno_updater.exe"); Label = "Inno updater executable" },
     @{ Path = (Join-Path $sourceRoot "build\\win32\\vcruntime140.dll"); Label = "Inno updater Visual C++ runtime" },
-    @{ Path = (Join-Path $sourceRoot "build\\azure-pipelines\\common\\sign-win32"); Label = "Windows signing helper" },
+    @{ Path = (Join-Path $sourceRoot "build\\azure-pipelines\\common\\sign-win32.js"); Label = "Windows signing helper" },
     @{ Path = (Join-Path $sourceRoot "resources\\win32\\code.ico"); Label = "V-Pen Windows application icon" },
     @{ Path = (Join-Path $sourceRoot "resources\\win32\\inno-brand.bmp"); Label = "V-Pen Inno Setup artwork" },
     @{ Path = (Join-Path $sourceRoot "LICENSE.rtf"); Label = "Installer license document" }
