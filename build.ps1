@@ -321,7 +321,7 @@ Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "ci", "--no-audi
 # editor compile. The upstream gulp tasks resolve ISCC.exe and copy updater
 # binaries only at the end of the build unless we validate them here.
 Write-Host "Preflighting Windows compile and installer prerequisites..." -ForegroundColor Cyan
-$gulpCli = Join-Path $sourceRoot "node_modules\\gulp\\bin\\gulp.js"
+$gulpCli = Join-Path $sourceRoot "node_modules\gulp\bin\gulp.js"
 if (-not (Test-Path -LiteralPath $gulpCli -PathType Leaf)) {
     throw "The installed Gulp CLI is missing: $gulpCli"
 }
@@ -363,12 +363,12 @@ if ($innoCompilerInfo.Length -lt 256KB) {
 }
 
 $prebuildRequiredFiles = @(
-    @{ Path = (Join-Path $sourceRoot "build\\win32\\code.iss"); Label = "Inno Setup script" },
-    @{ Path = (Join-Path $sourceRoot "build\\win32\\inno_updater.exe"); Label = "Inno updater executable" },
-    @{ Path = (Join-Path $sourceRoot "build\\win32\\vcruntime140.dll"); Label = "Inno updater Visual C++ runtime" },
-    @{ Path = (Join-Path $sourceRoot "build\\azure-pipelines\\common\\sign-win32.js"); Label = "Windows signing helper" },
-    @{ Path = (Join-Path $sourceRoot "resources\\win32\\code.ico"); Label = "V-Pen Windows application icon" },
-    @{ Path = (Join-Path $sourceRoot "resources\\win32\\inno-brand.bmp"); Label = "V-Pen Inno Setup artwork" },
+    @{ Path = (Join-Path $sourceRoot "build\win32\code.iss"); Label = "Inno Setup script" },
+    @{ Path = (Join-Path $sourceRoot "build\win32\inno_updater.exe"); Label = "Inno updater executable" },
+    @{ Path = (Join-Path $sourceRoot "build\win32\vcruntime140.dll"); Label = "Inno updater Visual C++ runtime" },
+    @{ Path = (Join-Path $sourceRoot "build\azure-pipelines\common\sign-win32.js"); Label = "Windows signing helper" },
+    @{ Path = (Join-Path $sourceRoot "resources\win32\code.ico"); Label = "V-Pen Windows application icon" },
+    @{ Path = (Join-Path $sourceRoot "resources\win32\inno-brand.bmp"); Label = "V-Pen Inno Setup artwork" },
     @{ Path = (Join-Path $sourceRoot "LICENSE.rtf"); Label = "Installer license document" }
 )
 foreach ($requiredFile in $prebuildRequiredFiles) {
