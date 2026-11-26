@@ -240,6 +240,24 @@ requireCheck(settings.includes('nonlocalProviderNames'), 'Cloud AI provider sett
 requireCheck(welcome.includes('Code. Build. Innovate.'), 'V-Pen Welcome tagline is missing.');
 requireCheck(welcomeCss.includes('V-Pen Welcome page branding:'), 'V-Pen Welcome page logo styling is missing.');
 
+const windowsBuildScript = await fs.readFile(path.join(root, 'build.ps1'), 'utf8');
+requireCheck(
+  windowsBuildScript.includes('npm_package_config_node_gyp_msvs_version = "2022"') &&
+  windowsBuildScript.includes("new Finder({ major: 20 }, requestedVersion).findVisualStudio()"),
+  'The Windows build must pin node-gyp to VS2022 and verify the selected Visual Studio instance before native compilation.'
+);
+requireCheck(
+  windowsBuildScript.includes("info.versionYear !== 2022") &&
+  windowsBuildScript.includes("info.toolset !== 'v143'") &&
+  windowsBuildScript.includes("!info.msBuild || !info.sdk"),
+  'The Windows build must require the VS2022 v143 toolset, MSBuild, and a detected Windows SDK before compilation.'
+);
+requireCheck(
+  windowsBuildScript.includes('lib\\spectre\\x64') &&
+  windowsBuildScript.includes('Get-ChildItem -LiteralPath $spectreLibraryDirectory -Filter "*.lib" -File'),
+  'The Windows build must verify that x64 Spectre-mitigated libraries exist before compiling native addons.'
+);
+
 const licenseRtfPath = path.join(source, 'LICENSE.rtf');
 const licenseRtf = await fs.readFile(licenseRtfPath, 'ascii');
 requireCheck(licenseRtf.startsWith('{' + String.fromCharCode(92) + 'rtf1' + String.fromCharCode(92) + 'ansi'), 'The installer license must be a valid RTF document.');
