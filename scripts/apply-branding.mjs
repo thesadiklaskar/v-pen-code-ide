@@ -254,6 +254,95 @@ if (onboardingLogoSource.includes(legacyOnboardingLogo)) {
 }
 await fs.writeFile(onboardingLogoPath, onboardingLogoSource);
 
+// Preserve the authored V-Pen colors in both light and dark themes. The old
+// Void cube needed inversion on light backgrounds; the supplied brand mark does not.
+const legacyThemeModeLines = [
+  "\t\t\tconst theme = themeService.getColorTheme().type",
+  "\t\t\tconst isDark = theme === ColorScheme.DARK || theme === ColorScheme.HIGH_CONTRAST_DARK"
+].join(String.fromCharCode(10));
+const brandedThemeModeLines = "\t\t\t// Preserve the supplied V-Pen logo colors in every editor theme.";
+if (onboardingLogoSource.includes(legacyThemeModeLines)) {
+  onboardingLogoSource = onboardingLogoSource.replace(legacyThemeModeLines, brandedThemeModeLines);
+} else if (!onboardingLogoSource.includes(brandedThemeModeLines)) {
+  throw new Error('Could not remove the upstream theme-based color inversion from the onboarding logo.');
+}
+onboardingLogoSource = onboardingLogoSource.replace(
+  "divRef.current.style.opacity = '50%'",
+  "divRef.current.style.opacity = '100%'"
+);
+onboardingLogoSource = onboardingLogoSource.replace(
+  "divRef.current.style.filter = isDark ? '' : 'invert(1)' //brightness(.5)",
+  "divRef.current.style.filter = 'none' // preserve V-Pen brand colors"
+);
+if (!onboardingLogoSource.includes("divRef.current.style.opacity = '100%'") ||
+    !onboardingLogoSource.includes("divRef.current.style.filter = 'none' // preserve V-Pen brand colors")) {
+  throw new Error('The onboarding logo must remain full-opacity and must not be color-inverted.');
+}
+onboardingLogoSource = onboardingLogoSource.replace(
+  "import { ColorScheme } from '../../../../../../../platform/theme/common/theme.js';" + String.fromCharCode(10),
+  ''
+);
+await fs.writeFile(onboardingLogoPath, onboardingLogoSource);
+
+// Sweep product-owned UI/resource directories for any additional legacy cube or
+// Void-logo raster assets not covered by the explicit compatibility filenames.
+// The Material Icon Theme and other extension assets are intentionally excluded.
+const logoAssetRoots = [
+  'src/vs/workbench/browser',
+  'src/vs/workbench/contrib/void',
+  'src/vs/workbench/contrib/welcomeGettingStarted',
+  'resources/win32',
+  'resources/linux',
+  'resources/server',
+  'resources/darwin',
+  'scripts/appimage',
+  'void_icons'
+];
+const legacyLogoFilename = /(?:void|cube|cubecircled|slice[_-]?of[_-]?void|logo[_-]?cube)/i;
+const generatedBrandRasterPaths = new Set([
+  'scripts/appimage/void.png',
+  'resources/server/code-192.png',
+  'resources/server/code-512.png'
+]);
+const walkImageFiles = async directory => {
+  const entries = await fs.readdir(directory, { withFileTypes: true });
+  const found = [];
+  for (const entry of entries) {
+    const absolute = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      if (!['node_modules', '.git', 'out', 'dist', '.build'].includes(entry.name)) {
+        found.push(...await walkImageFiles(absolute));
+      }
+    } else if (entry.isFile() && /\.(?:png|ico|svg|icns|bmp|jpe?g|webp)$/i.test(entry.name) && legacyLogoFilename.test(entry.name)) {
+      found.push(absolute);
+    }
+  }
+  return found;
+};
+const discoveredLegacyLogoAssets = [];
+for (const relativeRoot of logoAssetRoots) {
+  const absoluteRoot = path.join(source, relativeRoot);
+  discoveredLegacyLogoAssets.push(...await walkImageFiles(absoluteRoot));
+}
+const brandedProductSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><image width="1024" height="1024" href="data:image/png;base64,${logoData}" /></svg>\n`;
+for (const absolutePath of discoveredLegacyLogoAssets) {
+  const relativePath = path.relative(source, absolutePath).split(path.sep).join('/');
+  if (generatedBrandRasterPaths.has(relativePath)) continue;
+  const extension = path.extname(absolutePath).toLowerCase();
+  if (extension === '.png') {
+    await fs.copyFile(pngPath, absolutePath);
+  } else if (extension === '.ico') {
+    await fs.copyFile(iconPath, absolutePath);
+  } else if (extension === '.svg') {
+    await fs.writeFile(absolutePath, brandedProductSvg);
+  } else if (extension === '.icns') {
+    // The PowerShell preflight creates the macOS ICNS from assets/brand.png.
+  } else {
+    throw new Error(`Found an unhandled legacy product-logo image format: ${relativePath}`);
+  }
+}
+console.log(`Audited ${discoveredLegacyLogoAssets.length} legacy-named product image assets; replaced them with supplied V-Pen artwork.`);
+
 
 
 
