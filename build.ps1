@@ -223,10 +223,97 @@ if ($missingVs2022Components.Count -gt 0) {
     }
 }
 
-# node-gyp reads GYP_MSVS_VERSION when generating native addon projects.
-$env:GYP_MSVS_VERSION = "2022"
-# npm_config_msvs_version is intentionally omitted; npm 11 warns on that legacy config key.
-Write-Host "Using Visual Studio 2022 (v143) from $vs2022InstallPath" -ForegroundColor Green
+# Pin node-gyp itself to this exact VS2022 instance. node-gyp 12 uses
+# npm_package_config_node_gyp_msvs_version (npm 11-compatible) when choosing
+# Visual Studio; GYP_MSVS_VERSION is only set later by node-gyp after selection.
+$vs2022InstallationVersion = (& $vswherePath -latest -version "[17.0,18.0)" -products Microsoft.VisualStudio.Product.Community -property installationVersion 2>$null |
+    Select-Object -First 1)
+if (-not $vs2022InstallationVersion -or $vs2022InstallationVersion -notmatch '^17\\.') {
+    throw "Could not determine the VS2022 installation version for node-gyp: '$vs2022InstallationVersion'."
+}
+$env:VCINSTALLDIR = Join-Path $vs2022InstallPath "VC"
+$env:VSINSTALLDIR = $vs2022InstallPath
+$env:VSCMD_VER = $vs2022InstallationVersion
+$env:npm_package_config_node_gyp_msvs_version = "2022"
+Remove-Item Env:GYP_MSVS_VERSION -ErrorAction SilentlyContinue
+
+# Prove that the exact node-gyp bundled with the isolated npm selects the same
+# VS2022 instance before npm ci starts building native addons.
+$nodeGypRoot = Join-Path $npmPackageRoot "node_modules\\node-gyp"
+$nodeGypFinder = Join-Path $nodeGypRoot "lib\\find-visualstudio.js"
+if (-not (Test-Path -LiteralPath $nodeGypFinder -PathType Leaf)) {
+    throw "The selected npm installation is missing node-gyp's Visual Studio finder: $nodeGypFinder"
+}
+$nodeGypProbeScript = @'
+const path = require('node:path');
+const nodeGypRoot = process.argv[1];
+const expectedPath = path.resolve(process.argv[2]);
+const Gyp = require(path.join(nodeGypRoot, 'lib', 'node-gyp.js'));
+const gyp = new Gyp();
+gyp.parseArgv(['configure']);
+const requestedVersion = gyp.opts['msvs-version'];
+if (requestedVersion !== '2022') {
+  throw new Error('node-gyp did not receive the pinned VS version; requested=' + requestedVersion);
+}
+const Finder = require(path.join(nodeGypRoot, 'lib', 'find-visualstudio.js'));
+(async () => {
+  const info = await new Finder({ major: 20 }, requestedVersion).findVisualStudio();
+  if (!info || info.versionYear !== 2022 || info.toolset !== 'v143' ||
+      path.resolve(info.path).toLowerCase() !== expectedPath.toLowerCase() ||
+      !info.msBuild || !info.sdk) {
+    throw new Error('node-gyp selected an unexpected or incomplete Visual Studio instance: ' + JSON.stringify(info));
+  }
+  console.log(JSON.stringify({
+    path: info.path,
+    version: info.version,
+    versionYear: info.versionYear,
+    toolset: info.toolset,
+    msBuild: info.msBuild,
+    sdk: info.sdk
+  }));
+})().catch(error => {
+  console.error(error && error.stack || error);
+  process.exit(1);
+});
+'@
+$nodeGypProbeOutput = & $nodeExe -e $nodeGypProbeScript $nodeGypRoot $vs2022InstallPath 2>&1
+$nodeGypProbeExitCode = $LASTEXITCODE
+if ($nodeGypProbeExitCode -ne 0) {
+    throw ("node-gyp could not confirm the pinned VS2022 toolchain before compilation: " + ($nodeGypProbeOutput -join " "))
+}
+$nodeGypProbeJson = $nodeGypProbeOutput |
+    Where-Object { $_ -match '^\\s*\\{' } |
+    Select-Object -Last 1
+if (-not $nodeGypProbeJson) {
+    throw ("node-gyp preflight did not return its selected Visual Studio details: " + ($nodeGypProbeOutput -join " "))
+}
+$nodeGypSelectedVs = $nodeGypProbeJson | ConvertFrom-Json
+if ($nodeGypSelectedVs.versionYear -ne 2022 -or $nodeGypSelectedVs.toolset -ne "v143" -or
+    $nodeGypSelectedVs.path.TrimEnd('\\') -ne $vs2022InstallPath.TrimEnd('\\')) {
+    throw "node-gyp selected '$($nodeGypSelectedVs.version)' at '$($nodeGypSelectedVs.path)' instead of the required VS2022/v143 instance."
+}
+Write-Host "node-gyp confirmed Visual Studio 2022 / v143: $($nodeGypSelectedVs.path)" -ForegroundColor Green
+
+# Verify the actual v143 toolset selected by MSBuild includes x64 Spectre
+# libraries. This catches MSB8040 before npm ci compiles any native addon.
+$defaultToolsetVersionFile = Join-Path $vs2022InstallPath "VC\\Auxiliary\\Build\\Microsoft.VCToolsVersion.default.txt"
+if (-not (Test-Path -LiteralPath $defaultToolsetVersionFile -PathType Leaf)) {
+    throw "The VS2022 v143 default toolset version file is missing: $defaultToolsetVersionFile"
+}
+$defaultToolsetVersion = (Get-Content -LiteralPath $defaultToolsetVersionFile -Raw).Trim()
+$defaultToolsetRoot = Join-Path (Join-Path $vs2022InstallPath "VC\\Tools\\MSVC") $defaultToolsetVersion
+if (-not (Test-Path -LiteralPath $defaultToolsetRoot -PathType Container)) {
+    throw "The selected VS2022 C++ toolset directory is missing: $defaultToolsetRoot"
+}
+$spectreLibraryDirectory = Join-Path $defaultToolsetRoot "lib\\spectre\\x64"
+if (-not (Test-Path -LiteralPath $spectreLibraryDirectory -PathType Container)) {
+    throw "The selected VS2022 toolset has no x64 Spectre-mitigated libraries: $spectreLibraryDirectory. Install 'MSVC v143 - VS 2022 C++ x64/x86 Spectre-mitigated libs' in Visual Studio Installer."
+}
+$spectreLibraryCount = @(Get-ChildItem -LiteralPath $spectreLibraryDirectory -Filter "*.lib" -File).Count
+if ($spectreLibraryCount -eq 0) {
+    throw "The selected VS2022 x64 Spectre library directory is empty: $spectreLibraryDirectory"
+}
+Write-Host "Verified $spectreLibraryCount VS2022 x64 Spectre libraries in toolset $defaultToolsetVersion." -ForegroundColor Green
 
 Write-Host "Initializing the pinned source tree..."
 Invoke-Checked -FilePath "git" -ArgumentList @("submodule", "update", "--init", "--recursive")
