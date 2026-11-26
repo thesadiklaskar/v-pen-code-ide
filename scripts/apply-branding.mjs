@@ -228,6 +228,33 @@ for (const variant of ['dark', 'light', 'hcDark', 'hcLight']) {
   await fs.writeFile(path.join(editorLetterpressDir, `letterpress-${variant}.svg`), letterpressSvg);
 }
 
+// Force the actual V-Pen logo into every editor watermark and the onboarding
+// VoidIcon surface. Do not rely on a stale upstream cube PNG or CSS cache.
+const editorWatermarkCssPath = path.join(editorLetterpressDir, 'editorgroupview.css');
+let editorWatermarkCss = await fs.readFile(editorWatermarkCssPath, 'utf8');
+const legacyVoidArtworkRule = "background-image: url('./void_cube_noshadow.png');";
+const brandedVoidArtworkRule = `background-image: url('data:image/png;base64,${logoData}'); /* V-Pen supplied brand artwork */`;
+if (editorWatermarkCss.includes(legacyVoidArtworkRule)) {
+  editorWatermarkCss = editorWatermarkCss.replaceAll(legacyVoidArtworkRule, brandedVoidArtworkRule);
+} else if (!editorWatermarkCss.includes(brandedVoidArtworkRule)) {
+  throw new Error('Could not find the editor watermark artwork rule to replace the old Void cube with the supplied V-Pen logo.');
+}
+await fs.writeFile(editorWatermarkCssPath, editorWatermarkCss);
+
+// The onboarding component shares this CSS class. Also give it the logo as
+// an inline image style so its identity does not depend on a theme stylesheet.
+const onboardingLogoPath = path.join(source, 'src', 'vs', 'workbench', 'contrib', 'void', 'browser', 'react', 'src', 'void-onboarding', 'VoidOnboarding.tsx');
+let onboardingLogoSource = await fs.readFile(onboardingLogoPath, 'utf8');
+const legacyOnboardingLogo = "return <div ref={divRef} className='@@void-void-icon' />";
+const brandedOnboardingLogo = `return <div ref={divRef} className='@@void-void-icon' style={{ backgroundImage: "url('data:image/png;base64,${logoData}')" }} />`;
+if (onboardingLogoSource.includes(legacyOnboardingLogo)) {
+  onboardingLogoSource = onboardingLogoSource.replace(legacyOnboardingLogo, brandedOnboardingLogo);
+} else if (!onboardingLogoSource.includes(brandedOnboardingLogo)) {
+  throw new Error('Could not find the onboarding VoidIcon component to apply the supplied V-Pen logo.');
+}
+await fs.writeFile(onboardingLogoPath, onboardingLogoSource);
+
+
 
 
 const firstPartyLicense = await fs.readFile(path.join(root, 'LICENSE'), 'utf8');
