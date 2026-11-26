@@ -244,6 +244,10 @@ $nodeGypProbeScript = @'
 const path = require('node:path');
 const nodeGypRoot = process.argv[1];
 const expectedPath = path.resolve(process.argv[2]);
+// node-gyp emits informational log records to stderr by default. PowerShell
+// runs this build with ErrorActionPreference=Stop, so silence only that probe
+// logger before requiring node-gyp; keep our explicit result on stdout.
+process.env.NODE_GYP_NULL_LOGGER = '1';
 const createGyp = require(path.join(nodeGypRoot, 'lib', 'node-gyp.js'));
 const gyp = createGyp();
 gyp.parseArgv(['node', 'node-gyp.js', 'configure']);
@@ -268,7 +272,7 @@ const Finder = require(path.join(nodeGypRoot, 'lib', 'find-visualstudio.js'));
     sdk: info.sdk
   }));
 })().catch(error => {
-  console.error(error && error.stack || error);
+  console.log('NODE_GYP_PREFLIGHT_ERROR: ' + (error && error.stack || error));
   process.exit(1);
 });
 '@
