@@ -148,14 +148,14 @@ requireCheck(!materialPackage.dependencies || Object.keys(materialPackage.depend
 const materialEsbuildConfig = await fs.readFile(path.join(root, 'upstream', 'material-icon-theme', 'build', 'esbuild.config.ts'), 'utf8');
 const materialDesktopBundle = await fs.readFile(path.join(materialExtensionRoot, 'dist', 'extension', 'desktop', 'extension.cjs'), 'utf8');
 requireCheck(
-  /bundle:\\s*true/.test(materialEsbuildConfig) &&
-  /external:\\s*\\[\\s*['"]vscode['"]\\s*\\]/.test(materialEsbuildConfig) &&
-  !/external:\\s*\\[[^\\]]*['"]chroma-js['"]/.test(materialEsbuildConfig),
+  /bundle:\s*true/.test(materialEsbuildConfig) &&
+  /external:\s*\[\s*['"]vscode['"]\s*\]/.test(materialEsbuildConfig) &&
+  !/external:\s*\[[^\]]*['"]chroma-js['"]/.test(materialEsbuildConfig),
   'The Material Icon Theme build must bundle chroma-js rather than externalize it.'
 );
 requireCheck(
-  !/require\\s*\\(\\s*['"]chroma-js['"]\\s*\\)/.test(materialDesktopBundle) &&
-  !/from\\s+['"]chroma-js['"]/.test(materialDesktopBundle),
+  !/require\s*\(\s*['"]chroma-js['"]\s*\)/.test(materialDesktopBundle) &&
+  !/from\s+['"]chroma-js['"]/.test(materialDesktopBundle),
   'The packaged Material Icon Theme desktop bundle must not require a separate chroma-js installation.'
 );
 const materialIconCount = (await fs.readdir(path.join(materialExtensionRoot, 'icons'))).filter(name => name.endsWith('.svg')).length;
