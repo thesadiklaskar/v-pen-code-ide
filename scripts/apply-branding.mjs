@@ -336,12 +336,21 @@ for (const absolutePath of discoveredLegacyLogoAssets) {
   } else if (extension === '.svg') {
     await fs.writeFile(absolutePath, brandedProductSvg);
   } else if (extension === '.icns') {
-    // The PowerShell preflight creates the macOS ICNS from assets/brand.png.
+    const generatedIcns = path.join(source, 'resources', 'darwin', 'code.icns');
+    if (absolutePath !== generatedIcns) {
+      await fs.copyFile(generatedIcns, absolutePath);
+    }
+  } else if (extension === '.bmp') {
+    const generatedInstallerBitmap = path.join(source, 'resources', 'win32', 'inno-brand.bmp');
+    await fs.copyFile(generatedInstallerBitmap, absolutePath);
   } else {
     throw new Error(`Found an unhandled legacy product-logo image format: ${relativePath}`);
   }
 }
-console.log(`Audited ${discoveredLegacyLogoAssets.length} legacy-named product image assets; replaced them with supplied V-Pen artwork.`);
+console.log(`Audited ${discoveredLegacyLogoAssets.length} legacy-named product image assets:`);
+for (const absolutePath of discoveredLegacyLogoAssets) {
+  console.log(' - ' + path.relative(source, absolutePath).split(path.sep).join('/'));
+}
 
 
 
