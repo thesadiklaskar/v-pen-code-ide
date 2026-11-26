@@ -383,6 +383,24 @@ foreach ($requiredFile in $prebuildRequiredFiles) {
 }
 Write-Host "Inno Setup compiler, updater files, signing helper, V-Pen icons, and installer license are present." -ForegroundColor Green
 
+# Verify the final installer destination is writable now, rather than discovering
+# a permissions/path issue only after the compile and installer stages finish.
+$distDirectory = Join-Path $repoRoot "dist"
+New-Item -ItemType Directory -Path $distDirectory -Force | Out-Null
+$writeProbe = Join-Path $distDirectory (".vpen-build-write-check-" + [Guid]::NewGuid().ToString("N") + ".tmp")
+try {
+    [System.IO.File]::WriteAllText($writeProbe, "V-Pen build output preflight")
+}
+catch {
+    throw "The final output directory is not writable: $distDirectory. Details: $($_.Exception.Message)"
+}
+finally {
+    if (Test-Path -LiteralPath $writeProbe -PathType Leaf) {
+        Remove-Item -LiteralPath $writeProbe -Force
+    }
+}
+Write-Host "Final dist output directory is writable." -ForegroundColor Green
+
 Write-Host "Building embedded editor UI..."
 Invoke-Checked -FilePath $nodeExe -ArgumentList @($localNpmCli, "run", "buildreact") -WorkingDirectory $sourceRoot
 
