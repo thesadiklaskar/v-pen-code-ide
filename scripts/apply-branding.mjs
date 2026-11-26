@@ -256,15 +256,17 @@ await fs.writeFile(onboardingLogoPath, onboardingLogoSource);
 
 // Preserve the authored V-Pen colors in both light and dark themes. The old
 // Void cube needed inversion on light backgrounds; the supplied brand mark does not.
-const legacyThemeModeLines = [
-  "\t\t\tconst theme = themeService.getColorTheme().type",
-  "\t\t\tconst isDark = theme === ColorScheme.DARK || theme === ColorScheme.HIGH_CONTRAST_DARK"
-].join(String.fromCharCode(10));
-const brandedThemeModeLines = "\t\t\t// Preserve the supplied V-Pen logo colors in every editor theme.";
-if (onboardingLogoSource.includes(legacyThemeModeLines)) {
-  onboardingLogoSource = onboardingLogoSource.replace(legacyThemeModeLines, brandedThemeModeLines);
-} else if (!onboardingLogoSource.includes(brandedThemeModeLines)) {
-  throw new Error('Could not remove the upstream theme-based color inversion from the onboarding logo.');
+// Match upstream source independent of Windows CRLF vs Unix LF and indentation.
+const legacyThemeModePattern = /^([ \t]*)const theme = themeService\.getColorTheme\(\)\.type\r?\n\1const isDark = theme === ColorScheme\.DARK \|\| theme === ColorScheme\.HIGH_CONTRAST_DARK\r?\n/m;
+const brandedThemeModeComment = 'Preserve the supplied V-Pen logo colors in every editor theme.';
+const onboardingNewline = onboardingLogoSource.includes('\r\n') ? '\r\n' : '\n';
+if (legacyThemeModePattern.test(onboardingLogoSource)) {
+  onboardingLogoSource = onboardingLogoSource.replace(
+    legacyThemeModePattern,
+    (_match, indentation) => \`${indentation}// \${brandedThemeModeComment}\${onboardingNewline}\`
+  );
+} else if (!onboardingLogoSource.includes(brandedThemeModeComment)) {
+  throw new Error('Could not find the upstream theme-mode lines in the onboarding logo component.');
 }
 onboardingLogoSource = onboardingLogoSource.replace(
   "divRef.current.style.opacity = '50%'",
@@ -279,7 +281,7 @@ if (!onboardingLogoSource.includes("divRef.current.style.opacity = '100%'") ||
   throw new Error('The onboarding logo must remain full-opacity and must not be color-inverted.');
 }
 onboardingLogoSource = onboardingLogoSource.replace(
-  "import { ColorScheme } from '../../../../../../../platform/theme/common/theme.js';" + String.fromCharCode(10),
+  /^import \{ ColorScheme \} from ['"][^'"]+['"];\r?\n/m,
   ''
 );
 await fs.writeFile(onboardingLogoPath, onboardingLogoSource);
