@@ -225,7 +225,7 @@ if ($missingVs2022Components.Count -gt 0) {
 
 # node-gyp reads GYP_MSVS_VERSION when generating native addon projects.
 $env:GYP_MSVS_VERSION = "2022"
-$env:npm_config_msvs_version = "2022"
+# npm_config_msvs_version is intentionally omitted; npm 11 warns on that legacy config key.
 Write-Host "Using Visual Studio 2022 (v143) from $vs2022InstallPath" -ForegroundColor Green
 
 Write-Host "Initializing the pinned source tree..."
