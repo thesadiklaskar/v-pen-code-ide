@@ -118,7 +118,11 @@ const [
 requireCheck(installerConfig.includes("'; LicenseFile:") && installerConfig.includes('RootLicenseFileName'), 'The installer must attach the V-Pen license agreement as a valid per-language LicenseFile parameter.');
 
 requireCheck(product.nameShort === expectedDisplayName && product.nameLong === expectedDisplayName && product.applicationName === expectedSlug, 'All platform product identity fields must use the configured V-Pen brand.');
-requireCheck(editorGroupCss.includes("url('./void_cube_noshadow.png')"), 'The empty-editor watermark must retain the branded asset path that is replaced by V-Pen artwork.');
+const brandPngBase64 = (await fs.readFile(brandPath)).toString('base64');
+const brandDataUri = `data:image/png;base64,${brandPngBase64}`;
+requireCheck(editorGroupCss.includes(`background-image: url('${brandDataUri}')`) && !editorGroupCss.includes("url('./void_cube_noshadow.png')"), 'The empty-editor watermark and shared VoidIcon must render the supplied V-Pen logo, not the upstream cube.');
+requireCheck(onboarding.includes(`style={{ backgroundImage: "url('${brandDataUri}')" }}`), 'The V-Pen onboarding logo must explicitly render the supplied brand image.');
+requireCheck(welcomeCss.includes(brandDataUri) && welcomeCss.includes('vpen-welcome-brand-logo'), 'The no-folder Welcome surface must render the supplied V-Pen logo.');
 requireCheck(!linuxDesktop.includes('Code Editing. Redefined.') && !linuxDesktop.includes('Keywords=vscode;'), 'Linux desktop launcher must not retain generic upstream product branding.');
 requireCheck(!linuxUrlDesktop.includes('Code Editing. Redefined.') && !linuxUrlDesktop.includes('Keywords=vscode;'), 'Linux URL handler launcher must not retain generic upstream product branding.');
 requireCheck(appImageDesktop.includes(`Name=${expectedDisplayName}`) && !appImageDesktop.includes('Name=Void'), 'AppImage desktop launcher must use the V-Pen product name.');
