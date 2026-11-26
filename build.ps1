@@ -244,12 +244,12 @@ $nodeGypProbeScript = @'
 const path = require('node:path');
 const nodeGypRoot = process.argv[1];
 const expectedPath = path.resolve(process.argv[2]);
-const Gyp = require(path.join(nodeGypRoot, 'lib', 'node-gyp.js'));
-const gyp = new Gyp();
-gyp.parseArgv(['configure']);
+const createGyp = require(path.join(nodeGypRoot, 'lib', 'node-gyp.js'));
+const gyp = createGyp();
+gyp.parseArgv(['node', 'node-gyp.js', 'configure']);
 const requestedVersion = gyp.opts['msvs-version'];
-if (requestedVersion !== '2022') {
-  throw new Error('node-gyp did not receive the pinned VS version; requested=' + requestedVersion);
+if (requestedVersion !== '2022' || gyp.todo.length !== 1 || gyp.todo[0].name !== 'configure') {
+  throw new Error('node-gyp did not receive the pinned VS version and configure command; requested=' + requestedVersion);
 }
 const Finder = require(path.join(nodeGypRoot, 'lib', 'find-visualstudio.js'));
 (async () => {
