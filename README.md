@@ -1,5 +1,7 @@
 # V-Pen
 
+![Version](https://img.shields.io/badge/version-v0.0.1-blue) ![Release](https://img.shields.io/badge/release-0001-informational)
+
 V-Pen 0.0.1 (release 0001) is a desktop software-development environment with an integrated, provider-agnostic AI coding assistant. It combines a full code editor, language tooling, debugging, terminal and source-control workflows with configurable AI chat, code editing, autocomplete, agent tools, and Model Context Protocol (MCP) integrations.
 
 It is designed for individual engineers and teams building applications, infrastructure, research software, enterprise systems, security engineering, and AI development where the organisation controls model, extension, and network choices. Potential users include private-sector engineering teams and defence-sector software groups; any regulated or classified deployment requires separate independent security and operational approval.
@@ -41,13 +43,98 @@ AI-assisted edits are presented through the editor's diff and apply workflow. Fa
 
 ### Model and API connections
 
-V-Pen does not require one bundled AI model. Configure an API credential or a compatible endpoint in the provider settings.
+V-Pen does not bundle or host a frontier model. Connect a provider account or a model server that you control, then choose the model ID exposed by that provider.
 
-**Cloud/API providers present in the codebase:** Anthropic, OpenAI, DeepSeek, OpenRouter, Google Gemini, Groq, xAI, Mistral, Google Vertex AI, Microsoft Azure OpenAI, and AWS Bedrock.
+#### Main Providers
 
-**Local and self-hosted options:** Ollama, vLLM, LM Studio, LiteLLM, and custom OpenAI-compatible endpoints.
+Open **Settings → Main Providers** to configure hosted APIs and gateways. The current build includes these provider integrations:
 
-Provider authentication, model availability, regions, rate limits, retention, and fees are controlled by the selected provider. Personal, non-commercial use of the V-Pen application is available without a V-Pen usage fee under the license terms. V-Pen does not provide a hosted frontier-model service; external provider usage may incur separate charges.
+| Provider | Model family / connection |
+|---|---|
+| Anthropic | Claude models |
+| OpenAI | GPT and o-series models |
+| Google Gemini | Gemini Pro and Flash families |
+| DeepSeek | DeepSeek Chat and Reasoner |
+| Groq | Models served through Groq, including Llama and Qwen families |
+| xAI | Grok models |
+| Mistral | Mistral, Codestral, Devstral, and Ministral |
+| OpenRouter | Multi-provider model routing; model IDs use the `provider/model` form |
+| LiteLLM | OpenAI-compatible model gateway; configure its base URL |
+| OpenAI-Compatible | Any compatible endpoint, with optional API key and custom headers |
+| Google Vertex AI | Vertex AI models; configure Google Cloud project and region and authenticate with Google Application Default Credentials |
+| Microsoft Azure OpenAI | Azure deployment; configure resource, API key, and API version |
+| AWS Bedrock | Connect through an OpenAI-compatible LiteLLM proxy or Bedrock Access Gateway |
+
+For the direct API providers, create an API key in the provider's account console and paste it into the matching **API Key** field. Vertex AI uses Google Cloud authentication rather than an API-key field. For Azure, use the resource name and deployment name expected by your Azure resource. For Bedrock, V-Pen expects an OpenAI-compatible proxy: the native Bedrock Runtime endpoint is not used directly by this integration.
+
+Useful provider key pages: [Anthropic](https://console.anthropic.com/settings/keys) · [OpenAI](https://platform.openai.com/api-keys) · [DeepSeek](https://platform.deepseek.com/api_keys) · [OpenRouter](https://openrouter.ai/settings/keys) · [Gemini](https://aistudio.google.com/apikey) · [Groq](https://console.groq.com/keys) · [xAI](https://console.x.ai) · [Mistral](https://console.mistral.ai/api-keys).
+
+#### Local Providers
+
+Open **Settings → Local Providers** for models served on your computer:
+
+| Local provider | Default endpoint |
+|---|---|
+| Ollama | `http://127.0.0.1:11434` |
+| vLLM | `http://localhost:8000` |
+| LM Studio | `http://localhost:1234` |
+
+Start the local model server first, keep its endpoint reachable, and let V-Pen detect the model. Ollama models can be installed from a terminal, for example:
+
+```bash
+ollama pull qwen2.5-coder:3b
+```
+
+V-Pen's local-model discovery refreshes Ollama, vLLM, and LM Studio model lists automatically by default. You can change **Automatically detect local providers and models** in the Models settings. The endpoint must match the server you started. A remote host, LAN server, or proxy is not local-only.
+
+#### Built-in model presets
+
+The following model IDs are prefilled in the current V-Pen source. They are starting presets, not a promise that a provider will continue to offer every ID; availability, account permissions, and model naming are controlled by each provider.
+
+| Provider | Built-in model IDs |
+|---|---|
+| Anthropic | `claude-opus-4-0`, `claude-sonnet-4-0`, `claude-3-7-sonnet-latest`, `claude-3-5-sonnet-latest`, `claude-3-5-haiku-latest`, `claude-3-opus-latest` |
+| OpenAI | `gpt-4.1`, `gpt-4.1-mini`, `gpt-4.1-nano`, `o3`, `o4-mini` |
+| Google Gemini | `gemini-2.5-pro-exp-03-25`, `gemini-2.5-flash-preview-04-17`, `gemini-2.0-flash`, `gemini-2.0-flash-lite`, `gemini-2.5-pro-preview-05-06` |
+| DeepSeek | `deepseek-chat`, `deepseek-reasoner` |
+| xAI | `grok-2`, `grok-3`, `grok-3-mini`, `grok-3-fast`, `grok-3-mini-fast` |
+| Mistral | `codestral-latest`, `devstral-small-latest`, `mistral-large-latest`, `mistral-medium-latest`, `ministral-3b-latest`, `ministral-8b-latest` |
+| Groq | `qwen-qwq-32b`, `llama-3.3-70b-versatile`, `llama-3.1-8b-instant` |
+| OpenRouter | `anthropic/claude-opus-4`, `anthropic/claude-sonnet-4`, `qwen/qwen3-235b-a22b`, `anthropic/claude-3.7-sonnet`, `anthropic/claude-3.5-sonnet`, `deepseek/deepseek-r1`, `deepseek/deepseek-r1-zero:free`, `mistralai/devstral-small:free` |
+
+Ollama, vLLM, LM Studio, LiteLLM, OpenAI-Compatible, Vertex AI, Azure OpenAI, and Bedrock do not have a fixed built-in model list in this preset table. Local providers are detected from their running server; for the other providers, add the exact model or deployment ID supplied by that service.
+
+#### Add or enable a model
+
+1. Open **Settings → Models**.
+2. Select **Add a model**, choose the provider, and enter the exact model ID or deployment name accepted by that provider.
+3. Enable the model in the list so it appears in the model selector.
+4. Choose it for Chat, Quick Edit, Apply, Autocomplete, or the commit-message generator where the model supports that feature.
+
+Cloud model catalogs are not a live guarantee of availability. Check the provider's own model catalogue and account access before entering a model ID. A provider may accept a model for chat but not support every feature, such as fill-in-the-middle autocomplete or native tool calls.
+
+#### Feature Options
+
+Open **Settings → Feature Options** to control the model and behavior used by each feature:
+
+- **Chat** — the model used by the AI conversation.
+- **Quick Edit (Ctrl+K)** — the model used for selected-code editing.
+- **Apply** — uses the Chat model by default; turn off synchronization to choose a separate model. Fast Apply uses search/replace blocks, while Slow Apply rewrites the target file.
+- **Autocomplete** — experimental and requires a model that supports fill-in-the-middle (FIM). Enable it here and select a compatible model.
+- **Commit Message Generator (SCM)** — follows the Chat model by default; it can use a separate model when synchronization is disabled.
+
+The same section also provides controls for tool auto-approval, lint-error handling, inline suggestions, and automatic acceptance of AI changes. Review these options before enabling automatic actions.
+
+#### General settings
+
+Open **Settings → General** for the remaining user-facing configuration:
+
+- **One-Click Switch** can transfer supported settings from VS Code, Cursor, or Windsurf.
+- **Import/Export** can save or load V-Pen settings and chat history as JSON files.
+- **AI Instructions** adds instructions to AI requests. A workspace-root `.voidrules` file can be used for project-specific instructions.
+- Built-in settings shortcuts open editor, keyboard, and theme settings.
+
+Provider authentication, model availability, regions, rate limits, retention, and fees are controlled by the selected provider. Personal, non-commercial use of the V-Pen application is available without a V-Pen usage fee under the license terms. External provider usage may incur separate charges.
 
 ### Agent tools and MCP
 
@@ -61,9 +148,44 @@ The integrated agent can use built-in tools to:
 
 Tool approvals are grouped around file edits, terminal actions, and MCP tools. Automatic approvals are off by default. Generated changes are not automatically accepted by default. Review proposed diffs and approve only the actions you intend to run.
 
-MCP servers are configured in the MCP section of Settings. Add only reviewed server definitions, enable a server deliberately, and inspect the tools it exposes before allowing the agent to call them.
+#### Connect an MCP server (including an npm package)
 
-MCP is an extensibility boundary, not a sandbox. An MCP server can execute local programs, read files available to the user, and make network requests. Configure only servers that have been reviewed and approved.
+1. Open **Settings → MCP** and select **Add MCP Server**. V-Pen opens its per-user `mcp.json` configuration file.
+2. Add the server under the `mcpServers` object. For a command-line server distributed as an npm package on Windows, use the command and arguments below; replace the placeholder with the actual package name and add any environment variables required by that server.
+3. Save `mcp.json`. V-Pen watches the file and reloads the configured servers.
+4. Return to **Settings → MCP**, check that the server connects and that its tools are listed, then enable or disable the server as needed. Its enabled tools can be made available to Agent mode.
+
+Example for an npm-based stdio server:
+
+```json
+{
+  "mcpServers": {
+    "my-npm-server": {
+      "command": "cmd.exe",
+      "args": ["/c", "npx", "-y", "<npm-package-name>"],
+      "env": {
+        "OPTIONAL_SERVER_SETTING": "value"
+      }
+    }
+  }
+}
+```
+
+For a server that exposes a remote MCP endpoint, use a URL entry instead:
+
+```json
+{
+  "mcpServers": {
+    "my-remote-server": {
+      "url": "https://your-host.example/mcp"
+    }
+  }
+}
+```
+
+The MCP config file is stored in the V-Pen user data directory: `%USERPROFILE%\\.v-pen\\mcp.json` on Windows. Command-based servers need their runtime (for example, Node.js/npm for an npm package) available to the V-Pen process. Use the transport and configuration documented by the specific MCP server package.
+
+MCP is an extensibility boundary, not a sandbox. An MCP server can execute local programs, read files available to the user, and make network requests. Review the package, command, environment variables, and server source or publisher before connecting it.
 
 ## Install and start using V-Pen
 
@@ -103,11 +225,39 @@ V-Pen does not claim benchmark superiority over another commercial editor. Model
 
 ## Product screenshots
 
-<!-- DEMO IMAGE PLACEHOLDER 1: Main editor workspace -->
-<!-- DEMO IMAGE PLACEHOLDER 2: AI chat and agent workflow -->
-<!-- DEMO IMAGE PLACEHOLDER 3: Provider and model settings -->
-<!-- DEMO IMAGE PLACEHOLDER 4: Extensions view -->
-<!-- DEMO IMAGE PLACEHOLDER 5: Installer and Welcome screen -->
+### V-Pen preview
+
+![V-Pen application preview](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Gemini_Generated_Image_54dw5154dw5154dw.png)
+
+### Windows installer
+
+![V-Pen Windows installer — screen 1](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Setup%20-%20V-Pen%20%28User%29%2011_25_2026%208_53_02%20PM.png)
+
+![V-Pen Windows installer — screen 2](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Setup%20-%20V-Pen%20%28User%29%2011_25_2026%208_53_08%20PM.png)
+
+![V-Pen Windows installer — screen 3](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Setup%20-%20V-Pen%20%28User%29%2011_25_2026%208_53_12%20PM.png)
+
+![V-Pen Windows installer — screen 4](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Setup%20-%20V-Pen%20%28User%29%2011_25_2026%208_54_16%20PM.png)
+
+### Branding reference
+
+![V-Pen branding reference](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/%E0%A6%AC%E0%A7%8D%E0%A6%B0%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A1%E0%A6%BF%E0%A6%82%20%E0%A6%AA%E0%A6%B0%E0%A6%BF%E0%A6%AC%E0%A6%B0%E0%A7%8D%E0%A6%A4%E0%A6%A8%20%E0%A6%AA%E0%A6%B0%E0%A6%BF%E0%A6%95%E0%A6%B2%E0%A7%8D%E0%A6%AA%E0%A6%A8%E0%A6%BE%20%284%29%20-%20Google%20Chrome%2011_26_2026%208_02_03%20PM.png)
+
+### Settings and configuration
+
+![V-Pen settings — screen 1](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen%27s%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_05%20PM.png)
+
+![V-Pen settings — screen 2](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen%27s%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_10%20PM.png)
+
+![V-Pen settings — screen 3](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen%27s%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_12%20PM.png)
+
+![V-Pen settings — screen 4](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen%27s%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_18%20PM.png)
+
+![V-Pen settings — screen 5](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen%27s%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_24%20PM.png)
+
+### Editor workspace
+
+![V-Pen editor workspace with a Go source file](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/main.go%20-%20monitor_me%20-%20V-Pen%2011_26_2026%207_57_04%20PM.png)
 
 ## License
 
