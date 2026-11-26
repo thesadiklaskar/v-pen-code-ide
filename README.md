@@ -231,29 +231,29 @@ V-Pen does not claim benchmark superiority over another commercial editor. Model
 
 ### Windows installer
 
-![V-Pen Windows installer — screen 1](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Setup%20-%20V-Pen%20%28User%29%2011_25_2026%208_53_02%20PM.png)
+![V-Pen Windows installer — screen 1](<https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Setup%20-%20V-Pen%20(User)%2011_25_2026%208_53_02%20PM.png>)
 
-![V-Pen Windows installer — screen 2](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Setup%20-%20V-Pen%20%28User%29%2011_25_2026%208_53_08%20PM.png)
+![V-Pen Windows installer — screen 2](<https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Setup%20-%20V-Pen%20(User)%2011_25_2026%208_53_08%20PM.png>)
 
-![V-Pen Windows installer — screen 3](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Setup%20-%20V-Pen%20%28User%29%2011_25_2026%208_53_12%20PM.png)
+![V-Pen Windows installer — screen 3](<https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Setup%20-%20V-Pen%20(User)%2011_25_2026%208_53_12%20PM.png>)
 
-![V-Pen Windows installer — screen 4](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Setup%20-%20V-Pen%20%28User%29%2011_25_2026%208_54_16%20PM.png)
+![V-Pen Windows installer — screen 4](<https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/Setup%20-%20V-Pen%20(User)%2011_25_2026%208_54_16%20PM.png>)
 
 ### Branding reference
 
-![V-Pen branding reference](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/%E0%A6%AC%E0%A7%8D%E0%A6%B0%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A1%E0%A6%BF%E0%A6%82%20%E0%A6%AA%E0%A6%B0%E0%A6%BF%E0%A6%AC%E0%A6%B0%E0%A7%8D%E0%A6%A4%E0%A6%A8%20%E0%A6%AA%E0%A6%B0%E0%A6%BF%E0%A6%95%E0%A6%B2%E0%A7%8D%E0%A6%AA%E0%A6%A8%E0%A6%BE%20%284%29%20-%20Google%20Chrome%2011_26_2026%208_02_03%20PM.png)
+![V-Pen branding reference](<https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/%E0%A6%AC%E0%A7%8D%E0%A6%B0%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A1%E0%A6%BF%E0%A6%82%20%E0%A6%AA%E0%A6%B0%E0%A6%BF%E0%A6%AC%E0%A6%B0%E0%A7%8D%E0%A6%A4%E0%A6%A8%20%E0%A6%AA%E0%A6%B0%E0%A6%BF%E0%A6%95%E0%A6%B2%E0%A7%8D%E0%A6%AA%E0%A6%A8%E0%A6%BE%20(4)%20-%20Google%20Chrome%2011_26_2026%208_02_03%20PM.png>)
 
 ### Settings and configuration
 
-![V-Pen settings — screen 1](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen%27s%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_05%20PM.png)
+![V-Pen settings — screen 1](<https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen's%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_05%20PM.png>)
 
-![V-Pen settings — screen 2](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen%27s%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_10%20PM.png)
+![V-Pen settings — screen 2](<https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen's%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_10%20PM.png>)
 
-![V-Pen settings — screen 3](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen%27s%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_12%20PM.png)
+![V-Pen settings — screen 3](<https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen's%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_12%20PM.png>)
 
-![V-Pen settings — screen 4](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen%27s%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_18%20PM.png)
+![V-Pen settings — screen 4](<https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen's%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_18%20PM.png>)
 
-![V-Pen settings — screen 5](https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen%27s%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_24%20PM.png)
+![V-Pen settings — screen 5](<https://ik.imagekit.io/xvqovhmcyr/v-pen-ide/V-Pen's%20Settings%20-%20monitor_me%20-%20V-Pen%2011_26_2026%208_02_24%20PM.png>)
 
 ### Editor workspace
 
