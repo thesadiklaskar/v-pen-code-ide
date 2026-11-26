@@ -144,7 +144,9 @@ const materialContribution = materialPackage.contributes?.iconThemes?.find(theme
 requireCheck(materialPackage.publisher === 'PKief' && materialPackage.name === 'material-icon-theme' && materialPackage.license === 'MIT', 'The bundled Material Icon Theme must preserve its real publisher, package identity and MIT license.');
 requireCheck(materialContribution?.path === './dist/material-icons.json', 'The bundled Material Icon Theme contribution path is invalid.');
 const materialExtensionRoot = path.join(source, 'extensions', 'material-icon-theme');
-requireCheck(!materialPackage.dependencies || Object.keys(materialPackage.dependencies).length === 0, 'The packaged Material Icon Theme must not declare runtime npm dependencies when its runtime bundle is self-contained.');
+for (const dependencyField of ['dependencies', 'optionalDependencies', 'peerDependencies', 'bundledDependencies', 'bundleDependencies']) {
+  requireCheck(!materialPackage[dependencyField] || Object.keys(materialPackage[dependencyField]).length === 0, 'The packaged Material Icon Theme must not declare external npm runtime dependencies (' + dependencyField + ').');
+}
 const materialEsbuildConfig = await fs.readFile(path.join(root, 'upstream', 'material-icon-theme', 'build', 'esbuild.config.ts'), 'utf8');
 const materialDesktopBundle = await fs.readFile(path.join(materialExtensionRoot, 'dist', 'extension', 'desktop', 'extension.cjs'), 'utf8');
 requireCheck(
@@ -155,7 +157,8 @@ requireCheck(
 );
 requireCheck(
   !/require\s*\(\s*['"]chroma-js['"]\s*\)/.test(materialDesktopBundle) &&
-  !/from\s+['"]chroma-js['"]/.test(materialDesktopBundle),
+  !/from\s+['"]chroma-js['"]/.test(materialDesktopBundle) &&
+  !/import\s*\(\s*['"]chroma-js['"]\s*\)/.test(materialDesktopBundle),
   'The packaged Material Icon Theme desktop bundle must not require a separate chroma-js installation.'
 );
 const materialIconCount = (await fs.readdir(path.join(materialExtensionRoot, 'icons'))).filter(name => name.endsWith('.svg')).length;
