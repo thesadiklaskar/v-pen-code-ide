@@ -126,6 +126,13 @@ await fs.writeFile(productPath, `${JSON.stringify(product, null, '\t')}\n`);
 const packageJson = JSON.parse(await fs.readFile(packagePath, 'utf8'));
 packageJson.name = applicationName;
 packageJson.version = version;
+// npm 11 exposes this package config as npm_package_config_node_gyp_msvs_version
+// to native lifecycle scripts. node-gyp 12 reads it without the deprecated
+// npm_config_msvs_version environment setting.
+packageJson.config = {
+  ...(packageJson.config ?? {}),
+  node_gyp_msvs_version: '2022'
+};
 await fs.writeFile(packagePath, `${JSON.stringify(packageJson, null, '\t')}\n`);
 
 const lock = JSON.parse(await fs.readFile(lockPath, 'utf8'));
