@@ -318,7 +318,7 @@ const walkImageFiles = async directory => {
       if (!['node_modules', '.git', 'out', 'dist', '.build'].includes(entry.name)) {
         found.push(...await walkImageFiles(absolute));
       }
-    } else if (entry.isFile() && /\\.(?:png|ico|svg|icns|bmp|jpe?g|webp)$/i.test(entry.name) && legacyLogoFilename.test(entry.name)) {
+    } else if (entry.isFile() && /\.(?:png|ico|svg|icns|bmp|jpe?g|webp)$/i.test(entry.name) && legacyLogoFilename.test(entry.name)) {
       found.push(absolute);
     }
   }
