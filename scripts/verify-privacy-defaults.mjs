@@ -341,6 +341,8 @@ for (const absolutePath of discoveredLegacyLogoAssets) {
     requireCheck(asset.toString('utf8').includes(brandDataUri), 'Legacy-named product SVG must embed the supplied V-Pen artwork: ' + relativePath);
   } else if (extension === '.icns') {
     requireCheck(asset.length > 1024 && asset.subarray(0, 4).toString('ascii') === 'icns' && asset.readUInt32BE(4) === asset.length, 'Legacy-named product ICNS must be a valid generated V-Pen icon: ' + relativePath);
+  } else if (extension === '.bmp') {
+    requireCheck(asset.length > 1024 && asset.subarray(0, 2).toString('ascii') === 'BM', 'Legacy-named product BMP must be generated from V-Pen artwork: ' + relativePath);
   } else {
     requireCheck(false, 'Unhandled legacy-named product artwork format remains: ' + relativePath);
   }
