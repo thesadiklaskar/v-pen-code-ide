@@ -34,6 +34,11 @@ for (const legalFile of requiredUpstreamLegalFiles) {
 }
 
 const product = JSON.parse(await read('product.json'));
+const rootPackageManifest = JSON.parse(await read('package.json'));
+requireCheck(
+  rootPackageManifest.config?.node_gyp_msvs_version === '2022',
+  'The branded product package must configure npm 11 to pass VS2022 selection to node-gyp lifecycle scripts.'
+);
 requireCheck(product.enableTelemetry === false, 'Product telemetry must be disabled.');
 requireCheck(product.enabledTelemetryLevels?.error === false, 'Error/crash telemetry must be disabled.');
 requireCheck(product.enabledTelemetryLevels?.usage === false, 'Usage telemetry must be disabled.');
