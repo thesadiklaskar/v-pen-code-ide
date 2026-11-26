@@ -385,15 +385,64 @@ foreach ($requiredFile in $prebuildRequiredFiles) {
     }
 }
 
-# The Inno Setup script directly references all of these localized message files.
-$installerLanguages = @("de", "en", "es", "fr", "hu", "it", "ja", "ko", "pt-br", "ru", "tr", "zh-cn", "zh-tw")
+# Parse the actual .iss script so newly added language resources are
+# automatically included in preflight instead of maintaining a second list.
+$innoScriptPath = Join-Path $sourceRoot "build\win32\code.iss"
+$innoScriptText = Get-Content -LiteralPath $innoScriptPath -Raw
+$installerLanguages = @(
+    [regex]::Matches($innoScriptText, 'messages\.([a-z0-9-]+)\.isl') |
+        ForEach-Object { $_.Groups[1].Value } |
+        Sort-Object -Unique
+)
+if ($installerLanguages.Count -eq 0) {
+    throw "No Inno Setup language resources were discovered in $innoScriptPath."
+}
 foreach ($language in $installerLanguages) {
     $languageFile = Join-Path $sourceRoot "build\win32\i18n\messages.$language.isl"
     if (-not (Test-Path -LiteralPath $languageFile -PathType Leaf) -or (Get-Item -LiteralPath $languageFile).Length -lt 16) {
         throw "The Inno Setup script requires a missing or empty language resource: $languageFile. Refusing to start the long compile."
     }
 }
-Write-Host "Inno Setup compiler, updater files, signing helper, V-Pen icons, license, and 13 language resources are present." -ForegroundColor Green
+
+if ($innoScriptText -notmatch '(?m)^WizardSmallImageFile=.*inno-brand\.bmp' -or
+    $innoScriptText -notmatch '(?m)^SetupIconFile=.*code\.ico') {
+    throw "The branded Inno Setup script does not reference the prepared V-Pen installer artwork and application icon."
+}
+
+$installerBmpPath = Join-Path $sourceRoot "resources\win32\inno-brand.bmp"
+$installerBmp = [System.IO.File]::ReadAllBytes($installerBmpPath)
+if ($installerBmp.Length -lt 54 -or
+    [System.Text.Encoding]::ASCII.GetString($installerBmp, 0, 2) -ne "BM" -or
+    [System.BitConverter]::ToInt32($installerBmp, 18) -ne 55 -or
+    [System.BitConverter]::ToInt32($installerBmp, 22) -ne 55) {
+    throw "The V-Pen Inno Setup artwork must be a valid 55x55 BMP: $installerBmpPath"
+}
+$applicationIcoPath = Join-Path $sourceRoot "resources\win32\code.ico"
+$applicationIco = [System.IO.File]::ReadAllBytes($applicationIcoPath)
+if ($applicationIco.Length -lt 22 -or
+    [System.BitConverter]::ToUInt16($applicationIco, 0) -ne 0 -or
+    [System.BitConverter]::ToUInt16($applicationIco, 2) -ne 1 -or
+    [System.BitConverter]::ToUInt16($applicationIco, 4) -lt 1) {
+    throw "The V-Pen application icon is not a valid ICO file: $applicationIcoPath"
+}
+
+# Some upstream distributions provide per-language license documents. If that
+# folder exists, validate every locale referenced by LocalizedLanguageFile().
+$localizedLicenseDirectory = Join-Path $sourceRoot "licenses"
+if (Test-Path -LiteralPath $localizedLicenseDirectory -PathType Container) {
+    $localizedLicenseIds = @(
+        [regex]::Matches($innoScriptText, 'LocalizedLanguageFile\("([^"]+)"\)') |
+            ForEach-Object { $_.Groups[1].Value } |
+            Sort-Object -Unique
+    )
+    foreach ($licenseLanguage in $localizedLicenseIds) {
+        $localizedLicense = Join-Path $localizedLicenseDirectory "LICENSE-$licenseLanguage.rtf"
+        if (-not (Test-Path -LiteralPath $localizedLicense -PathType Leaf)) {
+            throw "The Inno Setup script references a missing localized license: $localizedLicense"
+        }
+    }
+}
+Write-Host "Inno Setup compiler, updater files, signing helper, V-Pen assets, license, and $($installerLanguages.Count) language resources are valid." -ForegroundColor Green
 
 # Verify the final installer destination is writable now, rather than discovering
 # a permissions/path issue only after the compile and installer stages finish.
